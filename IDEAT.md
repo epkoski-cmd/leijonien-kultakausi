@@ -243,7 +243,7 @@ Toteutettu 26.11.2026:
 ## 18. Tiekartta ja pikkuideat (26.11.2026)
 Lopputavoite: sovelluskauppapeli. Kerrokset: ydinsilmukka → tavoitteet (syy kokeilla eri kokoonpanoja) → pelaaja-albumi (pitkä edistyminen) → sosiaalinen (päivän haaste, haastelinkki, myöhemmin tulostaulukot) → live-ops (viikkoteemat). Hahmot ovat tavoitteiden ja tarinan jakelukanava. Palvelin vasta, kun mittarit näyttävät paluuta.
 
-Ehdotettu järjestys: 1) päivän haaste ja haastelinkki, 2) tavoitteet, 3) pelaaja-albumi, 4) ensimmäinen hahmo, 5) viikkoteemat, 6) palvelin.
+Ehdotettu järjestys: 1) päivän haaste ja haastelinkki, 2) tavoitteet (suunnitelma 18.3), 3) pelaaja-albumi, 4) ensimmäinen hahmo, 5) viikkoteemat, 6) palvelin.
 
 Pikkuidea (ei vaadi keskustelua): pelaaja-albumissa näkyy **yleisin kentällisesi** ("näitä kavereita olet peluuttanut eniten"). Mentori voi neuvoa, miten valintoja voi tehdä toisin, jotta menestystä tulee.
 
@@ -274,6 +274,50 @@ Oikeudet: oikeat pelaajanimet ovat pelin ydin (keksityillä nimillä ei järkeä
 - Kaverien tulokset tallessa selaimessa 14 päivää, enintään 8 päivässä.
 - GoatCounter-tapahtumat: haaste-linkki-jaettu, haaste-linkki-avattu.
 - Huom: tulosta voi muokata linkistä käsin. Ei haittaa kaverien kesken; tulostaulukko vaatisi palvelimen.
+
+### 18.3 Tavoitteet: suunnitelma (päätetty 30.11.2026)
+Tarkoitus: syy kokeilla eri kokoonpanoja. Nyt paras kaava (tähdet + kultavire) toistuu, koska muu tuntuu kullan heittämiseltä (vrt. kohta 16). Tavoite tekee poikkeavasta draftista palkitsevan.
+
+**Päätökset**
+- Pysyvät tavoitteet ensin, noin 20–25 kpl kolmessa tasossa (pronssi, hopea, kulta). Vaihtuvat tehtävät tulevat myöhemmin viikkoteemojen mukana (tiekartan kohta 5).
+- Palkinto on merkki kokoelmaan ja täyttymispäivä. Ei vaikutusta pelaamiseen eikä tasapainoon. Myöhemmin tavoitteet siirtyvät pelaaja-albumiin.
+- Ennen draftia voi valita yhden kohdetavoitteen ("Tällä kaudella yritä…"), jonka eteneminen näkyy draftin aikana. Valinta on vapaaehtoinen. Kaikki tavoitteet tarkistetaan silti tuloksessa, joten muitakin voi täyttyä vahingossa.
+- Vain vapaassa draftissa. Päivän haaste pysyy puhtaana kilpailuna kaverin kanssa.
+
+**Tavoite-ehdokkaat** (tasot alustavia, varmistetaan simuloimalla)
+- Tulos
+  - Pronssi: Ensimmäinen mitali (mikä tahansa MM-mitali).
+  - Hopea: Maailmanmestarit (MM-kulta). EHT-mestari.
+  - Kulta: Puhdas pöytä (kaikki 4 EHT-turnausta). Kaksoisvoitto (EHT-mestaruus ja MM-kulta samana vuonna). Kultakausi 22–0.
+- Kokoonpano (ohjaa kokeilemaan)
+  - Pronssi: Kultasuoni (vähintään yksi synergia). Nuoret leijonat (kaikki alle 26 v, mitali).
+  - Hopea: Kolme kultasuonta (vähintään kolme synergiaa). Konkarit (kaikki vähintään 33 v, mitali). Ilman tähtiä (ei yhtään ★-pelaajaa, mitali). Ilman Teemua (Selänne ei kentässä, MM-kulta).
+  - Kulta: Ilman virettä (ei kultavirettä eikä tähtivirettä, MM-kulta). Nuoret leijonat kullalla.
+- Draftin tapa
+  - Pronssi: Aikamatkaaja (aikakausiarvonnalla mitali).
+  - Hopea: Ensimmäinen ajatus (ei "Arvo uusi" -valintaa, MM-kulta). Aikakausien kulta (aikakausiarvonnalla MM-kulta).
+  - Kulta: Yksi aikakausi (kaikki kuusi samalta vuosikymmeneltä, mitali). Tarkistetaan, onko mahdollinen.
+- Kausi
+  - Hopea: Muuri (MM-finaali ilman päästettyä maalia). Pistekuningas (oma pelaaja vähintään X pistettä, X simuloinnista).
+  - Kulta: Yli odotusten -kulta (Kauden odotus oli "mitalikandidaatti" tai heikompi, ja tuli kulta).
+
+**Näkymät**
+- Ennen draftia (kierros 1, ennen ensimmäistä valintaa): rivi "🎯 Kauden tavoite: valitse". Avautuu lista, jossa ehdotetaan kolmea saavuttamatonta tavoitetta ja "Näytä kaikki". Tavoitteen voi vaihtaa tai poistaa, kunnes ensimmäinen pelaaja on valittu.
+- Draftin aikana: kohdetavoite kaukalon yläpuolella sirun tapaan. Mitattavat ehdot näyttävät etenemisen (esim. "Ikä: 4/6 alle 26 v", "Kultasuonia 1/3"). Kun ehto rikkoutuu, siru himmenee ("ei enää mahdollinen tällä kaudella").
+- Tuloksessa: "Tavoite täyttyi: Nuoret leijonat" ja muut samalla täyttyneet. Jakokuvaan ja kopioitavaan tekstiin rivi uusista merkeistä.
+- Tavoitelista: oma painike otsikkoriville ennätyksen viereen ("Merkit 5/22"). Ikkunassa tasoittain, saavutetut päivämäärineen, saavuttamattomat ehtoineen.
+
+**Tekninen**
+- Tavoitteet määritellään game-core.js:ssä datana: id, nimi, taso, kuvaus, ehto(kokoonpano, tulos, draftin tiedot), ja draftin aikana mitattaville myös eteneminen.
+- Tallennus selaimeen (lkk-goals: id → päivä), ei palvelinta. Takautuvasti ei voi myöntää, paitsi Ensimmäinen mitali, jos ennätyksessä on mitali.
+- Draftista tallennetaan tieto, käytettiinkö "Arvo uusi" -valintaa (tarvitaan Ensimmäinen ajatus -tavoitteeseen).
+- GoatCounter-tapahtumat: tavoite-valittu, tavoite-saavutettu.
+- Ennen julkaisua simulointi: jokaiselle tavoitteelle todennäköisyys ahneella ja tavoitteeseen pyrkivällä draftilla. Tasot sen mukaan; mahdottomat tai liian helpot pois tai muokataan.
+
+**Avoimet kysymykset**
+- Lopulliset nimet ja määrä (alustavasti noin 22).
+- Ilman Teemua: hauska ja liittyy kohdan 16 ongelmaan, mutta vaatiiko oikeiden nimien käyttö tavoitteen nimessä harkintaa (vrt. kohta 19.1)?
+- Toteutetaanko yhdessä vai kahdessa vaiheessa: 1) tavoitteet, tallennus, tulosilmoitus ja lista, 2) kohdetavoite ennen draftia ja eteneminen draftin aikana.
 
 ## 19. Kilpailijatutkimus: saman kategorian draft-pelit (kirjattu 26.11.2026)
 Rajaus: verrataan vain 17-0- ja 82-0-tyyppisiin draft-peleihin (arvottu joukkue tai aikakausi → kaikkien aikojen kokoonpano → simuloitu kausi). Konamin ja EA:n lisensoidut korttipelit (eFootball, FC Mobile) ja managerit (Top Eleven ym.) jätetään pois, koska emme kilpaile niiden kanssa.
