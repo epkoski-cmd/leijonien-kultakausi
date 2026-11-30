@@ -929,7 +929,45 @@
     return { title: 'Alkusarjaan jäätiin', line: 'Kokoonpano ei kantanut. Uusi draft?' };
   }
 
-  const api = { EHT_TEAMS, ERAS, PLAYERS, TOURNAMENTS, SLOTS, POS_LABEL, SYNERGIES, OPPONENTS, STAGES, SEASON_GAMES, CONFIG, CHEM_CAP, BORN, STANDOUT, inTournament, fitPenalty, seasonStats, pickDepth, forecast, seededRng, rollOppForm, gameOutlook, CONTENDERS, FINAL_EDGE, GOLD_FORM, STAR_FORM, vsForecast, resultRank, evaluateTeam, simulateSeason, verdict, winProb, shuffle };
+  // Tavoitteet (IDEAT 18.3): pysyvät merkit vapaaseen draftiin. Taso 1 pronssi, 2 hopea, 3 kulta.
+  // check(ctx): ctx = { players: kentän kuusi pelaajaa turnausarvioineen, ev: evaluateTeam, r: kauden tulos,
+  //   mode: 'turnaus' | 'aika', rerolled: käytettiinkö "Arvo uusi", fc: kauden ennuste (forecast) }
+  // Tasot ja rajat on asetettu simuloimalla (tools/sim-tavoitteet.js): tavoitteeseen pyrkivä draft onnistuu
+  // pronssissa yli 60 %, hopeassa 10–60 % ja kullassa alle 10 % kausista.
+  const GOAL_POINTS = 30;
+  const GOAL_GROUPS = ['Tulos', 'Kokoonpano', 'Draftin tapa', 'Kausi'];
+  const gold = (c) => c.r.medal === 'gold';
+  const tour = (c) => c.mode === 'turnaus';
+  const allAge = (c, f) => c.players.every((p) => p.age != null && f(p.age));
+  const ownPoints = (c) => {
+    const names = c.players.map((p) => p.n);
+    return Math.max(0, ...seasonStats(c.r.games).filter((x) => names.includes(x.n)).map((x) => x.p));
+  };
+  const GOALS = [
+    { id: 'mitali', g: 0, tier: 1, name: 'Ensimmäinen mitali', desc: 'Voita mikä tahansa MM-mitali.', check: (c) => !!c.r.medal },
+    { id: 'kulta', g: 0, tier: 2, name: 'Maailmanmestarit', desc: 'Voita MM-kulta.', check: gold },
+    { id: 'eht', g: 0, tier: 1, name: 'EHT-mestari', desc: 'Voita Euro Hockey Tour.', check: (c) => !!(c.r.eht && c.r.eht.champion) },
+    { id: 'eht4', g: 0, tier: 2, name: 'Puhdas pöytä', desc: 'Voita kaikki neljä EHT-turnausta.', check: (c) => !!(c.r.eht && c.r.eht.cups.length === 4) },
+    { id: 'tupla', g: 0, tier: 2, name: 'Kaksoisvoitto', desc: 'Voita EHT-mestaruus ja MM-kulta samana vuonna.', check: (c) => gold(c) && !!(c.r.eht && c.r.eht.champion) },
+    { id: 'kultakausi', g: 0, tier: 3, name: 'Kultakausi', desc: 'Täydellinen kausi: 22 voittoa ja MM-kulta.', check: (c) => !!c.r.perfect },
+    { id: 'suoni', g: 1, tier: 1, name: 'Kultasuoni', desc: 'Kokoa kenttä, jossa on vähintään yksi kultasuoni.', check: (c) => c.ev.chem.length >= 1 },
+    { id: 'suonet3', g: 1, tier: 2, name: 'Kultakaivos', desc: 'Kokoa kenttä, jossa on vähintään kolme kultasuonta.', check: (c) => c.ev.chem.length >= 3 },
+    { id: 'nuoret', g: 1, tier: 2, name: 'Nuoret leijonat', desc: 'Voita mitali, kun koko kenttä on alle 26-vuotiaita.', check: (c) => !!c.r.medal && allAge(c, (a) => a < 26) },
+    { id: 'nuoretkulta', g: 1, tier: 3, name: 'Nuoret mestarit', desc: 'Voita MM-kulta, kun koko kenttä on alle 26-vuotiaita.', check: (c) => gold(c) && allAge(c, (a) => a < 26) },
+    { id: 'konkarit', g: 1, tier: 3, name: 'Konkarit', desc: 'Voita mitali, kun koko kenttä on vähintään 32-vuotiaita.', check: (c) => !!c.r.medal && allAge(c, (a) => a >= 32) },
+    { id: 'eitahtia', g: 1, tier: 2, name: 'Rivimiehet', desc: 'Voita mitali turnausarvonnalla ilman yhtään ★-pelaajaa.', check: (c) => tour(c) && !!c.r.medal && c.players.every((p) => !p.star) },
+    { id: 'eiteemua', g: 1, tier: 2, name: 'Ilman Teemua', desc: 'Voita MM-kulta ilman Teemu Selännettä.', check: (c) => gold(c) && c.players.every((p) => p.n !== 'Teemu Selänne') },
+    { id: 'eivire', g: 1, tier: 3, name: 'Ilman virettä', desc: 'Voita MM-kulta turnausarvonnalla ilman kultavirettä ja tähtivirettä.', check: (c) => tour(c) && gold(c) && c.players.every((p) => !p.vire && !p.starBonus) },
+    { id: 'aika', g: 2, tier: 1, name: 'Aikamatkaaja', desc: 'Voita mitali aikakausiarvonnalla.', check: (c) => c.mode === 'aika' && !!c.r.medal },
+    { id: 'eka', g: 2, tier: 2, name: 'Ensimmäinen ajatus', desc: 'Voita MM-kulta käyttämättä "Arvo uusi" -valintaa.', check: (c) => !c.rerolled && gold(c) },
+    { id: 'sukupolvi', g: 2, tier: 2, name: 'Yksi sukupolvi', desc: 'Voita mitali, kun koko kenttä on samalta aikakaudelta.', check: (c) => !!c.r.medal && c.ev.chem.some((x) => x.kind === 'era') },
+    { id: 'muuri', g: 3, tier: 2, name: 'Muuri', desc: 'Voita MM-finaali päästämättä maalia.', check: (c) => c.r.games.some((x) => x.round === 'Finaali' && x.win && x.a === 0) },
+    { id: 'piste', g: 3, tier: 2, name: 'Pistekuningas', desc: `Oma pelaaja tekee kaudella vähintään ${GOAL_POINTS} pistettä.`, check: (c) => ownPoints(c) >= GOAL_POINTS },
+    { id: 'yli', g: 3, tier: 3, name: 'Yllättäjä', desc: 'Voita MM-kulta, kun joukkuetta ei pidetty kulta- eikä mitalisuosikkina.', check: (c) => gold(c) && !!c.fc && !['Kultasuosikki', 'Mitalisuosikki'].includes(c.fc.label) },
+  ];
+  const checkGoals = (ctx) => GOALS.filter((x) => x.check(ctx)).map((x) => x.id);
+
+  const api = { GOALS, GOAL_GROUPS, GOAL_POINTS, checkGoals, EHT_TEAMS, ERAS, PLAYERS, TOURNAMENTS, SLOTS, POS_LABEL, SYNERGIES, OPPONENTS, STAGES, SEASON_GAMES, CONFIG, CHEM_CAP, BORN, STANDOUT, inTournament, fitPenalty, seasonStats, pickDepth, forecast, seededRng, rollOppForm, gameOutlook, CONTENDERS, FINAL_EDGE, GOLD_FORM, STAR_FORM, vsForecast, resultRank, evaluateTeam, simulateSeason, verdict, winProb, shuffle };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Leijonat = api;
 })(this);

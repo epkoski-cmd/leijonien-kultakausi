@@ -323,6 +323,9 @@ button.opt:hover { background: var(--blue); color: #fff; }
 .res-badge.hopea { color: var(--silver); border-color: var(--silver); }
 .res-badge.pronssi { color: var(--bronze); border-color: var(--bronze); }
 .mode-tabs { flex-basis: 100%; display: flex; gap: 6px; }
+.goal-tab { margin-left: auto; font: inherit; font-family: var(--f-data); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: #a9b9cf; cursor: pointer; background: #16263d; border: 1px solid #253a58; border-radius: 999px; padding: 4px 12px; white-space: nowrap; }
+.goal-tab b { font-family: var(--f-display); font-size: 17px; letter-spacing: 0; color: #ffd34d; margin-left: 4px; }
+.goal-tab:hover { border-color: #ffd34d; }
 .mtab { font: inherit; font-family: var(--f-display); font-weight: 700; font-size: 17px; letter-spacing: .03em; text-transform: uppercase; color: var(--board-ink); background: transparent; border: 1.5px solid color-mix(in srgb, var(--board-ink) 35%, transparent); border-radius: 999px; padding: 6px 16px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
 .mtab[aria-selected="true"] { background: #ffd34d; color: #0d1b2e; border-color: #ffd34d; }
 .mdot { width: 8px; height: 8px; border-radius: 50%; background: #ff5a5a; display: inline-block; }
@@ -437,6 +440,16 @@ button.opt:hover { background: var(--blue); color: #fff; }
 .clock b { white-space: nowrap; }
 .clock .best-box { font: inherit; color: inherit; cursor: pointer; background: #16263d; border: 1px solid #253a58; border-radius: 4px; padding: 6px 10px; text-align: center; min-width: 64px; }
 .clock .best-box:hover { border-color: #ffd34d; }
+.gdot { width: 14px; height: 14px; border-radius: 50%; flex: none; display: inline-block; box-shadow: inset 0 0 0 2px rgba(255,255,255,.35); }
+.gdot.gold { background: var(--gold); } .gdot.silver { background: var(--silver); } .gdot.bronze { background: var(--bronze); }
+.goal-new { border: 2px solid var(--gold); border-radius: 6px; padding: 12px 14px; background: var(--panel); display: grid; gap: 8px; }
+.goal-row { display: grid; grid-template-columns: 14px 1fr; gap: 2px 10px; align-items: center; }
+.goal-row b { font-family: var(--f-display); font-size: 18px; text-transform: uppercase; line-height: 1.1; }
+.goal-row span.gd { grid-column: 2; color: var(--muted); font-size: 13.5px; line-height: 1.35; }
+.goal-row.off { opacity: .55; } .goal-row.off .gdot { filter: grayscale(1); }
+.goal-list { display: grid; gap: 10px; }
+.goal-list h3 { margin: 6px 0 0; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-family: var(--f-data); }
+.goal-new .link-btn { justify-self: start; }
 .clock span { white-space: nowrap; }
 .slot { position: relative; }
 .vdots { position: absolute; top: 4px; right: 5px; display: flex; gap: 3px; }
@@ -626,6 +639,7 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
     if (!S.mode) { S.mode = 'aika'; S.draw = S.era || null; S.drawn = []; }
     if (S.phase === 'draft' && !S.draw) { S.draw = rollDraw(); S.spin = true; }
     if (!S.revealed) S.revealed = [];
+    backfillGoals();
     applyRatings();
     const intro = !store.get('lkk-seen-intro') && S.phase === 'draft' && !Object.keys(S.lineup).length;
     if (intro) showIntro(openChallengeLink);
@@ -973,8 +987,10 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
     if (!el) return;
     const played = !!dailyResult(todayStr());
     el.innerHTML = `<button class="mtab" role="tab" data-tab="draft" aria-selected="${!S.daily}">Draft</button>
-      <button class="mtab" role="tab" data-tab="daily" aria-selected="${!!S.daily}">Päivän haaste${played ? '' : '<i class="mdot" aria-label="pelaamatta"></i>'}</button>`;
+      <button class="mtab" role="tab" data-tab="daily" aria-selected="${!!S.daily}">Päivän haaste${played ? '' : '<i class="mdot" aria-label="pelaamatta"></i>'}</button>
+      <button class="goal-tab" id="goalBox" title="Vapaan draftin tavoitteet">Merkit <b id="goalCount">${G.GOALS.filter((g) => goalStore()[g.id]).length}/${G.GOALS.length}</b></button>`;
     el.querySelectorAll('.mtab').forEach((b) => b.onclick = () => switchTab(b.dataset.tab));
+    $('#goalBox').onclick = showGoals;
   }
   function switchTab(tab) {
     if ((tab === 'daily') === !!S.daily) return;
@@ -1579,8 +1595,47 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
     try { window.goatcounter && window.goatcounter.count && window.goatcounter.count({ path, title, event: true }); } catch (e) {}
   }
 
+  // Tavoitteet (IDEAT 18.3): merkit vain vapaasta draftista, tallessa selaimessa (id → päivä)
+  const TIER = [null, ['bronze', 'Pronssi'], ['silver', 'Hopea'], ['gold', 'Kulta']];
+  function goalStore() {
+    try { const m = JSON.parse(store.get('lkk-goals')); return m && typeof m === 'object' ? m : {}; } catch (e) { return {}; }
+  }
+  const goalById = (id) => G.GOALS.find((x) => x.id === id);
+  function awardGoals() {
+    const lp = lineupPlayers(), r = S.result;
+    const got = G.checkGoals({ players: Object.values(lp), ev: G.evaluateTeam(lp), r, mode: S.mode, rerolled: S.rerolls < 1, fc: r.forecast });
+    const m = goalStore(), fresh = got.filter((id) => !m[id]);
+    for (const id of fresh) { m[id] = todayStr(); track('tavoite-' + id, 'Tavoite: ' + goalById(id).name); }
+    if (fresh.length) store.set('lkk-goals', JSON.stringify(m));
+    return fresh;
+  }
+  // Vanha ennätyskortti mitalilla: Ensimmäinen mitali myönnetään takautuvasti
+  function backfillGoals() {
+    const m = goalStore(), c = bestCard();
+    if (!m.mitali && c && c.medal) { m.mitali = todayStr(); store.set('lkk-goals', JSON.stringify(m)); }
+  }
+  const goalRow = (g, date) => `<div class="goal-row${date === false ? ' off' : ''}"><i class="gdot ${TIER[g.tier][0]}" aria-label="${TIER[g.tier][1]}"></i><b>${esc(g.name)}</b><span class="gd">${esc(g.desc)}${date ? ` · ${dayLabel(date)}${date.slice(0, 4)}` : ''}</span></div>`;
+  function newGoalsHtml(r) {
+    if (!r.newGoals || !r.newGoals.length) return '';
+    const m = goalStore();
+    return `<div class="goal-new"><span class="label">${r.newGoals.length > 1 ? 'Uudet merkit' : 'Uusi merkki'}</span>
+      ${r.newGoals.map((id) => goalRow(goalById(id), m[id])).join('')}
+      <button class="link-btn" id="allGoals">Kaikki merkit ${Object.keys(m).length}/${G.GOALS.length}</button></div>`;
+  }
+  function showGoals() {
+    const m = goalStore(), n = G.GOALS.filter((g) => m[g.id]).length;
+    const groups = G.GOAL_GROUPS.map((name, gi) => {
+      const list = G.GOALS.filter((g) => g.g === gi).sort((a, b) => a.tier - b.tier);
+      return `<h3>${esc(name)}</h3>${list.map((g) => goalRow(g, m[g.id] || false)).join('')}`;
+    }).join('');
+    showModal(`<div class="label">Vapaan draftin tavoitteet</div><h2 id="modalTitle">Merkit <span class="gold">${n}/${G.GOALS.length}</span></h2>
+      <p>Merkit kertyvät vapaasta draftista. Kokeile erilaisia kenttiä: osa merkeistä vaatii, että jätät parhaat valinnat väliin.</p>
+      <div class="goal-list">${groups}</div>`, 'Sulje', null);
+  }
+
   function finishSeason(animate) {
     const r = S.result;
+    if (!S.daily && !r.newGoals) r.newGoals = awardGoals();
     track('kausi-pelattu', 'Kausi pelattu');
     if (r.perfect) track('kausi-taydellinen', 'Täydellinen kausi 22–0');
     S.phase = 'result';
@@ -1974,6 +2029,7 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
           <div class="verdict"><h2>${esc(v.title)}</h2><p>${esc(v.line)}</p></div>
           ${dailyResultHtml()}
           ${expectationHtml(r)}
+          ${newGoalsHtml(r)}
           ${r.perfect ? `<div class="medal perfect"><span class="disc gold">22</span><div><b>Täydellinen kausi</b><span>Kaikki 22 ottelua voitettu.</span></div></div>` : ''}
           <div class="medal"><span class="disc ${m[0]}">${r.medal === 'gold' ? '1' : r.medal === 'silver' ? '2' : r.medal === 'bronze' ? '3' : '–'}</span><div><b>${m[1]}</b><span>${m[2]}</span></div></div>
           ${decisiveHtml(r)}
@@ -1996,6 +2052,7 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
         <div id="shareImgBox" class="share-box" hidden></div>
       </div>`;
     $('#again').onclick = restart;
+    if ($('#allGoals')) $('#allGoals').onclick = showGoals;
     $('#copy').onclick = copyResult;
     $('#mkImg').onclick = () => showShareImage(seasonCard(), $('#shareImgBox'));
     bindChallenge();
@@ -2200,6 +2257,7 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
       (r.mmAwards.awards.length ? '\n' + r.mmAwards.awards.map((a) => `★ ${a.title}: ${a.n}`).join('\n') : '') +
       (() => { const ea = r.eht && ehtAward({ eht: { champion: r.eht.champion, cups: r.eht.cups } }); return ea ? `\n★ ${ea.title}: ${ea.n}` : ''; })() +
       (() => { const e = expectation(r); return e ? `\n${e.head} (ennakko: ${e.pre.toLowerCase()})` : ''; })() +
+      (r.newGoals && r.newGoals.length ? `\n${r.newGoals.length > 1 ? 'Uudet merkit' : 'Uusi merkki'}: ${r.newGoals.map((id) => goalById(id).name).join(', ')}` : '') +
       `\nVahvuus ${r.rating.toFixed(1)}`;
   }
 

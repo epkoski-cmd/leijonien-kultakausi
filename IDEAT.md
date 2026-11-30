@@ -319,6 +319,17 @@ Tarkoitus: syy kokeilla eri kokoonpanoja. Nyt paras kaava (tähdet + kultavire) 
 - Ilman Teemua: hauska ja liittyy kohdan 16 ongelmaan, mutta vaatiiko oikeiden nimien käyttö tavoitteen nimessä harkintaa (vrt. kohta 19.1)?
 - Toteutetaanko yhdessä vai kahdessa vaiheessa: 1) tavoitteet, tallennus, tulosilmoitus ja lista, 2) kohdetavoite ennen draftia ja eteneminen draftin aikana.
 
+### 18.4 Tavoitteet, vaihe 1 (toteutettu 30.11.2026)
+- Simulointi `tools/sim-tavoitteet.js` (`node tools/sim-tavoitteet.js 2000`): 2000 draftia kymmenellä tavalla (ahne, ahne ilman "Arvo uusi", aikakausi, nuoret, konkarit, ei tähtiä, ei Teemua, ei virettä, kultasuonet ym.). Tasosääntö: tavoitteeseen pyrkivä draft onnistuu pronssissa yli 60 %, hopeassa 10–60 % ja kullassa alle 10 % kausista.
+- 20 tavoitetta: 4 pronssia, 11 hopeaa, 5 kultaa. Tulokset (ahne / paras strategia):
+  - Pronssi: Ensimmäinen mitali 71 / 86 %, EHT-mestari 60 / 88 %, Kultasuoni 85 / 96 %, Aikamatkaaja – / 86 %.
+  - Hopea: Maailmanmestarit 21 / 41 %, Kaksoisvoitto 15 / 37 %, Puhdas pöytä 11 / 26 %, Kultakaivos (3 kultasuonta) 18 / 45 %, Nuoret leijonat (kaikki alle 26 v, mitali) 0 / 26 %, Rivimiehet (ei ★, mitali) 4 / 51 %, Ilman Teemua (kulta) 4 / 18 %, Ensimmäinen ajatus 4 / 29 %, Yksi sukupolvi 8 / 22 %, Muuri 7 / 15 %, Pistekuningas (30 p) 11 / 12 %.
+  - Kulta: Kultakausi 1 / 4 %, Nuoret mestarit 0 / 4 %, Konkarit (kaikki vähintään 32 v, mitali) 0 / 5 %, Ilman virettä 0,5 / 2 %, Yllättäjä 0,1 / 1,5 %.
+- Muutokset suunnitelmaan: Pistekuninkaan raja 30 pistettä (mediaani 23). "Kaikkien aikojen kulta" pois, koska se on liian helppo. Rivimiehet, Ilman virettä ja ikätavoitteet vain turnausarvonnalla (aikakausiarvonnassa ei ole tähtiä, virettä eikä ikää). Konkarien raja 32 v (33 v lähes mahdoton).
+- **Havainto, tasapaino:** aikakausiarvonta on selvästi turnausarvontaa vahvempi. Ahne draft: vahvuus 93,5 vs 90,9 ja MM-kulta 41 % vs 21 %. Aikakaudessa valitaan koko vuosikymmenen pelaajista huippuarvioilla ilman ikävähennystä. Kannattaa harkita erikseen (esim. aikakausipoolin rajaus tai oma vaikeus).
+- Peli: merkit tarkistetaan vapaan draftin kauden päätyttyä (ei Päivän haasteessa). Tulossivulla "Uusi merkki" -laatikko, kopioitavaan tekstiin rivi uusista merkeistä. Otsikkorivillä "Merkit x/20", josta avautuu lista ryhmittäin (Tulos, Kokoonpano, Draftin tapa, Kausi), saavutetut päivämäärineen. Ensimmäinen mitali myönnetään takautuvasti, jos ennätyskortissa on mitali. Tallessa selaimessa (lkk-goals). GoatCounter: tavoite-<id>.
+- Vaihe 2: kohdetavoite ennen draftia ja eteneminen draftin aikana. Jakokuvaan merkit myöhemmin.
+
 ## 19. Kilpailijatutkimus: saman kategorian draft-pelit (kirjattu 26.11.2026)
 Rajaus: verrataan vain 17-0- ja 82-0-tyyppisiin draft-peleihin (arvottu joukkue tai aikakausi → kaikkien aikojen kokoonpano → simuloitu kausi). Konamin ja EA:n lisensoidut korttipelit (eFootball, FC Mobile) ja managerit (Top Eleven ym.) jätetään pois, koska emme kilpaile niiden kanssa.
 
