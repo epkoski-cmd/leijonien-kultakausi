@@ -845,6 +845,11 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
   // Järjestys kuten omassa ennätyksessä: voitot, sitten mitali, sitten vähemmän varsinaisen ajan tappioita
   const cmpCards = (a, b) => (a.W - b.W) || ((MEDAL_RANK[a.medal] || 0) - (MEDAL_RANK[b.medal] || 0)) || (b.L - a.L);
   const rivalName = (r) => r.name || 'Kaveri';
+  // Oma haastelinkki: sama tulos, samat ottelut ja sama kenttä kuin omassa päivän tuloksessa
+  const sameCard = (a, b) => !!a && !!b && a.W === b.W && a.L === b.L && a.OTL === b.OTL && (a.games || []).join('') === (b.games || []).join('') &&
+    ORDER.every((id) => playerCode(a.lineup[id] || '') === playerCode(b.lineup[id] || ''));
+  const isOwnResult = (r) => { const mine = dailyResult(r.ds); return !!mine && sameCard(mine.card, r); };
+  const realRivals = (ds) => rivalsFor(ds).filter((r) => !isOwnResult(r));
   const medalTxt = (m) => m ? MEDAL[m][1] : 'Ei mitalia';
   function vsHtml(me, r) {
     const c = cmpCards(me, r), who = esc(rivalName(r));
@@ -874,21 +879,28 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
   }
   // Kaverien tulokset: vertailu, jos oma tulos on jo tallessa, muuten pelkkä tulos ilman kenttää
   function rivalsHtml(ds) {
-    const list = rivalsFor(ds);
+    const list = realRivals(ds);
     if (!list.length) return '';
     const mine = dailyResult(ds);
     if (mine) return list.map((r) => vsHtml(mine.card, r)).join('');
-    return list.map((r) => `<div class="daily-card"><div><b>${esc(rivalName(r))} haastaa sinut: ${r.W}–${r.L}–${r.OTL} · ${medalTxt(r.medal)}</b><span>Kaverin kenttä paljastuu, kun olet pelannut kautesi. Pystytkö parempaan?</span></div></div>`).join('');
+    return list.map((r) => `<div class="daily-card"><div><b>${esc(rivalName(r))} haastaa sinut: ${r.W}–${r.L}–${r.OTL} · ${medalTxt(r.medal)}</b><span>Kaverin kenttä paljastuu, kun olet pelannut kautesi. Sen jälkeen voit lähettää tuloksesi takaisin.</span></div></div>`).join('');
   }
   function challengeBoxHtml() {
     if (!S.daily || !dailyResult(S.daily)) return '';
     const canShare = !!navigator.share && matchMedia('(pointer: coarse)').matches;
+    const rivals = realRivals(S.daily), names = [...new Set(rivals.map((r) => r.name).filter(Boolean))];
+    const to = names.length === 1 && rivals.length === 1 ? esc(names[0]) : '';
+    const label = rivals.length ? 'Lähetä tuloksesi kaverille' : 'Haasta kaveri';
+    const intro = rivals.length
+      ? `Lähetä tuloksesi kaverillesi${to ? ' ' + to : ''}: linkistä hän näkee saman vertailun ja kumpi voitti. Samalla linkillä voit haastaa muitakin.`
+      : 'Lähetä linkki: kaveri pelaa saman päivän haasteen ja näkee, kumpi pärjäsi paremmin. Kenttäsi paljastuu hänelle vasta, kun hän on pelannut. Hän voi lähettää oman tuloksensa takaisin samalla tavalla.';
+    const btn = rivals.length ? (canShare ? 'Lähetä tuloksesi' : 'Kopioi tuloslinkki') : (canShare ? 'Jaa haastelinkki' : 'Kopioi haastelinkki');
     return `<div class="chal">
-      <span class="label">Haasta kaveri</span>
-      <p>Lähetä linkki: kaveri pelaa saman päivän haasteen ja näkee, kumpi pärjäsi paremmin. Kenttäsi paljastuu hänelle vasta, kun hän on pelannut.</p>
+      <span class="label">${label}</span>
+      <p>${intro}</p>
       <div class="chal-row">
         <input id="chalName" maxlength="20" placeholder="Nimesi (vapaaehtoinen)" autocomplete="nickname" value="${esc(store.get('lkk-nick') || '')}">
-        <button class="btn primary" id="chalBtn">${canShare ? 'Jaa haastelinkki' : 'Kopioi haastelinkki'}</button>
+        <button class="btn primary" id="chalBtn">${btn}</button>
         <span class="copied" id="chalOk" hidden>Kopioitu</span>
       </div>
       <textarea class="share" id="chalText" rows="3" hidden readonly></textarea>
@@ -903,7 +915,10 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
       const name = $('#chalName').value.trim();
       store.set('lkk-nick', name);
       const c = rec.card, url = challengeUrl(ds, c, name);
-      const text = `Leijonien kultakausi · Päivän haaste ${dayLabel(ds)}: ${c.W}–${c.L}–${c.OTL} · ${medalTxt(c.medal).toLowerCase()}. Pystytkö parempaan?`;
+      const res = `${c.W}–${c.L}–${c.OTL} · ${medalTxt(c.medal).toLowerCase()}`;
+      const text = realRivals(ds).length
+        ? `Leijonien kultakausi · Päivän haaste ${dayLabel(ds)}: minun tulokseni ${res}. Avaa linkki, niin näet kumpi voitti.`
+        : `Leijonien kultakausi · Päivän haaste ${dayLabel(ds)}: ${res}. Pystytkö parempaan? Pelaa linkistä ja lähetä tuloksesi takaisin.`;
       track('haaste-linkki-jaettu', 'Haastelinkki jaettu');
       const fallback = () => { const ta = $('#chalText'); ta.value = text + '\n' + url; ta.hidden = false; ta.select(); };
       if (navigator.share && matchMedia('(pointer: coarse)').matches) {
@@ -922,6 +937,12 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
     history.replaceState(null, '', location.pathname + location.search);
     const r = m[0].startsWith('#h=') ? parseShort(m[1]) : parseChallenge(m[1]);
     if (!r) { toast('Haastelinkki ei avautunut. Pyydä kaveriltasi uusi linkki.'); return; }
+    if (isOwnResult(r)) {
+      if (r.ds === todayStr() && S.daily !== r.ds) switchTab('daily');
+      showModal(`<div class="label">Päivän haaste ${dayLabel(r.ds)}</div><h2 id="modalTitle">Tämä on <span class="gold">oma haastelinkkisi</span></h2>
+        <p>Linkissä on oma tuloksesi ${r.W}–${r.L}–${r.OTL}. Lähetä se kaverille: hän pelaa saman haasteen ja lähettää oman tuloksensa takaisin. Kun avaat hänen linkkinsä, näet vertailun.</p>`, 'Selvä', null);
+      return;
+    }
     saveRival(r);
     track('haaste-linkki-avattu', 'Haastelinkki avattu');
     const today = todayStr(), who = esc(rivalName(r));
@@ -931,10 +952,10 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
       else if (S.phase === 'dailyDone' && !dailyResult(today)) startDaily();
       else render();
       if (dailyResult(today)) {
-        showModal(`<div class="label">Päivän haaste ${dayLabel(today)}</div><h2 id="modalTitle">${who} <span class="gold">haastoi</span></h2>${line}<p>Olet jo pelannut tämän päivän haasteen. Vertailu näkyy haasteen tuloksessa.</p>`,
+        showModal(`<div class="label">Päivän haaste ${dayLabel(today)}</div><h2 id="modalTitle">${who} <span class="gold">haastoi</span></h2>${line}<p>Olet jo pelannut tämän päivän haasteen. Vertailu näkyy haasteen tuloksessa, ja sieltä voit lähettää tuloksesi takaisin.</p>`,
           'Katso vertailu', () => { const v = document.querySelector('.vs'); v && v.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
       } else {
-        showModal(`<div class="label">Päivän haaste ${dayLabel(today)}</div><h2 id="modalTitle">${who} <span class="gold">haastaa sinut</span></h2>${line}<p>Pelaa sama haaste: samat turnaukset ja samat vastustajat. Kaverin kenttä paljastuu, kun olet pelannut kautesi. Yksi yritys päivässä.</p>`,
+        showModal(`<div class="label">Päivän haaste ${dayLabel(today)}</div><h2 id="modalTitle">${who} <span class="gold">haastaa sinut</span></h2>${line}<p>Pelaa sama haaste: samat turnaukset ja samat vastustajat. Kaverin kenttä paljastuu, kun olet pelannut kautesi. Yksi yritys päivässä. Lopuksi voit lähettää tuloksesi takaisin.</p>`,
           'Pelaa haaste', null);
       }
       return;
