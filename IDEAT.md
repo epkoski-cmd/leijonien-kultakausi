@@ -258,7 +258,9 @@ Oikeudet: oikeat pelaajanimet ovat pelin ydin (keksityillä nimillä ei järkeä
 - Myöhemmin: pelin jälkeen päivän paras mahdollinen kenttä (mentori), oppimisen tueksi uusinnan sijaan.
 - GoatCounter-tapahtumat: haaste-aloitettu, haaste-pelattu, haaste-harjoitus.
 - Vaihe 2: haastelinkki ja vertailu kaverin tulokseen (toteutettu 27.11.2026, ks. 18.2).
-- **Päivitys päivän haasteesee** - Jotta taidolla ja tiedolla on merkitystä, tehdään niin että pelaajien arvot ovat aina sumennettu. Tähäb tarvitaan selite. Jos haluan helpotusta peliin, voin tehdä sitä vain yksinpelimoodissa. 
+- **Päivitys päivän haasteesee** - Jotta taidolla ja tiedolla on merkitystä, tehdään niin että pelaajien arvot ovat aina sumennettu. Tähäb tarvitaan selite. Jos haluan helpotusta peliin, voin tehdä sitä vain yksinpelimoodissa.
+  - Toteutettu 30.11.2026: haasteessa arviot ovat aina sumeina, eikä niitä saa näkyviin napauttamalla tai "Näytä kaikki" -valinnalla. Oikeaa lukua ei ole edes sivun koodissa. Joukkueen vahvuus näkyy draftin aikana "?". Listan alla selite: "Päivän haasteessa arviot ovat piilossa…". Vapaa draft toimii ennallaan.
+  - Myöhemmin: vertailunäkymä voisi pelin jälkeen paljastaa valittujen pelaajien arviot oppimisen tueksi (vrt. mentori).
 - **Selvennys päivän haasteesee** - Lähetin haasteen kaverille. Hän pelasi matsin ja lähetti oman tuloksensa takaisin kuvakaappauksena. Hän ei ymmärtänyt miten se tehdään pelissä. Klikkasin sitten itse linkkiä, jonka olin lähettänyt hänelle. Sen seurauksena peli näytti minulle oman tulokseni verrattuna omaan tulokseeni. Selvennetään flow ja varmistetaan ettei ole bugeja tai rikkinäistä logiikkaa.
   - Korjattu 30.11.2026: oman linkin avaaminen näyttää ilmoituksen "Tämä on oma haastelinkkisi" eikä tallenna omaa tulosta kaveriksi. Aiemmin tallentuneet omat tulokset piilotetaan vertailusta. Kun kaverin tulos on tallessa, pelatun haasteen laatikko on "Lähetä tuloksesi kaverille" ja painike "Lähetä tuloksesi" / "Kopioi tuloslinkki", viestinä "minun tulokseni … Avaa linkki, niin näet kumpi voitti". Haastelinkin viestissä ja haaste-ikkunassa kerrotaan, että tuloksen voi lähettää takaisin.
 

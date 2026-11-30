@@ -17,7 +17,7 @@
 <meta name="theme-color" content="#0d1b2e">
 <script data-goatcounter="https://kultakausi.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <title>Leijonien kultakausi</title>
-<meta name="lkk-version" content="de9965b">
+<meta name="lkk-version" content="1fd8543">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -152,6 +152,7 @@ button.opt:hover { background: var(--blue); color: #fff; }
 .pos { font-size: 11px; padding: 2px 0; }
 .rating { cursor: pointer; filter: blur(5px); opacity: .8; transition: filter .25s, opacity .25s; user-select: none; min-width: 26px; text-align: center; }
 .rating.revealed, .show-ratings .rating { filter: none; opacity: 1; cursor: default; }
+.rating.locked { cursor: default; }
 .rating-info.after-list { margin-top: 14px; }
 .rating-info { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-top: 6px; font-size: 13px; color: var(--muted); }
 .rating-info .demo { font-family: var(--f-display); font-weight: 800; font-size: 16px; color: var(--blue); filter: blur(3px); }
@@ -608,7 +609,7 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
   </aside>
 </main>
 
-<footer class="wrap site-foot">Epävirallinen fanipeli. Ei yhteyttä Suomen Jääkiekkoliittoon, IIHF:ään tai NHL:ään. Pelaajien arviot ovat tekijän näkemyksiä. Kävijämäärä lasketaan GoatCounterilla ilman evästeitä. <span class="ver">Versio 30.11.2026 klo 16.12 · de9965b</span></footer>
+<footer class="wrap site-foot">Epävirallinen fanipeli. Ei yhteyttä Suomen Jääkiekkoliittoon, IIHF:ään tai NHL:ään. Pelaajien arviot ovat tekijän näkemyksiä. Kävijämäärä lasketaan GoatCounterilla ilman evästeitä. <span class="ver">Versio 30.11.2026 klo 16.16 · 1fd8543</span></footer>
 <div class="update-bar" id="updateBar" role="status" hidden><span>Pelistä on uusi versio.</span><button class="btn primary" id="updateBtn">Päivitä</button><button class="btn" id="updateLater">Myöhemmin</button></div>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
@@ -2077,10 +2078,15 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
   const placeable = (p) => openSlots().some((s) => G.fitPenalty(p, s.pos) !== null);
   const ratingsOn = () => store.get('l820-ratings') === '1';
 
-  function applyRatings() { document.body.classList.toggle('show-ratings', ratingsOn()); }
+  // Päivän haasteessa arviot ovat aina piilossa: valinnat tehdään tiedon ja pelisilmän varassa.
+  // Luvut näkyvät vain vapaassa draftissa (napauttamalla tai "Näytä kaikki").
+  const ratingsHidden = () => !!S.daily;
+  const ratingsShown = () => !ratingsHidden() && ratingsOn();
+  function applyRatings() { document.body.classList.toggle('show-ratings', ratingsShown()); }
 
   function render() {
     document.body.dataset.phase = S.phase;
+    applyRatings();
     $('#draftCol').classList.remove('spinning', 'revealed');
     $('#roundNo').textContent = S.phase === 'draft' ? Math.min(S.round, 6) + '/6' : 'Valmis';
     $('#roundLbl').textContent = S.phase === 'draft' ? 'Kierros' : S.phase === 'ready' ? 'Draft' : S.phase === 'dailyDone' ? 'Haaste' : 'Kausi';
@@ -2258,7 +2264,9 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
         const one = opts.length === 1;
         const inner = `<span class="pos ${p.p}" title="${anyFwd ? 'Hyökkääjä, mikä tahansa hyökkäyspaikka' : ''}">${posTxt}</span>
           <span class="pl-main"><span class="pl-name">${esc(p.n)}</span>${p.age != null ? `<span class="pl-age" title="Ikä turnauksen aikaan">${p.age} v</span>` : ''}${dis ? '' : synBadge(p)}<span class="pl-hint">${rest ? '<span class="rest-tag">Lepovuorossa</span> pelasi edellisessä draftissasi' : (p.star ? `<span class="star-tag" title="${p.star === 'A' ? 'Turnauksen palkinto tai tähdistökenttä' : p.p === 'G' ? 'Torjuntaprosentin top 5' : 'Pistepörssin top 10'}: tähtivire +${p.starBonus}">★ ${p.star === 'A' ? 'Turnauksen tähti' : p.p === 'G' ? 'Torjuntakärki' : 'Pistekärki'} +${p.starBonus}</span> ` : '') + esc(taken(p) ? 'Jo joukkueessa' : shortHint(p.h))}</span></span>
-          <span class="rating${S.revealed.includes(p.n) ? ' revealed' : ''}" data-r="${esc(p.n)}" title="Taso 0–100. Napauta nähdäksesi.">${p.r}</span>`;
+          ${ratingsHidden()
+            ? '<span class="rating locked" title="Päivän haasteessa arviot ovat piilossa" aria-label="Arvio piilossa">88</span>'
+            : `<span class="rating${S.revealed.includes(p.n) ? ' revealed' : ''}" data-r="${esc(p.n)}" title="Taso 0–100. Napauta nähdäksesi.">${p.r}</span>`}`;
         const optHtml = (tag) => opts.map((o) => `<${tag} class="opt${o.pen ? (o.pen <= 4 ? ' warn' : ' bad') : ''}"${tag === 'button' ? ` data-n="${esc(p.n)}" data-slot="${o.slot.id}" aria-label="${esc(p.n)}: ${o.slot.label}${o.pen ? ', −' + o.pen : ''}"` : ''}>${o.slot.short}${o.pen ? ' −' + o.pen : ''}</${tag}>`).join('');
         if (dis) html += `<div class="pl off" title="${esc(p.n + ' – ' + p.h)}">${inner}<span class="pl-opts"></span></div>`;
         else if (one) html += `<button class="pl one" data-n="${esc(p.n)}" data-slot="${opts[0].slot.id}" title="${esc(p.n + ' – ' + p.h)}">${inner}<span class="pl-opts">${optHtml('span')}</span></button>`;
@@ -2267,7 +2275,9 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
       html += `</div></div>`;
     }
     // Arvioiden selitys listan alla: pelaaja lukee sen, kun luku alkaa kiinnostaa
-    html += `<div class="rating-info after-list">${ratingsOn()
+    html += `<div class="rating-info after-list">${ratingsHidden()
+        ? `<span><span class="demo">88</span> <b>Päivän haasteessa arviot ovat piilossa.</b> Kaikilla on samat arvonnat, joten tieto ja pelisilmä ratkaisevat. Nimi, ikä, tähtivire ★, kultavire ◆ ja kultasuonet näkyvät. Arvot näet vapaassa draftissa.</span>`
+        : ratingsOn()
         ? `<span>${tour ? 'Luku kortissa on pelaajan taso 0–100 tässä turnauksessa. Ikä vaikuttaa: huippu on noin 24–31-vuotiaana, maalivahdeilla 27–34. ★-merkityt loistivat tässä turnauksessa: tähtivire +2 tai +1, ja ikä painaa heillä vähemmän.' : 'Luku kortissa on pelaajan taso 0–100 huippuvuosinaan.'}</span><button class="link-btn" id="ratingsToggle">Sumenna arviot</button>`
         : `<span><span class="demo">88</span> Sumea luku on pelaajan taso 0–100. Napauta lukua nähdäksesi sen.</span><button class="link-btn" id="ratingsToggle">Näytä kaikki</button>`}</div>`;
     $('#draftCol').innerHTML = html;
@@ -2296,9 +2306,9 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
       S.groupOpen[b.dataset.g] = b.getAttribute('aria-expanded') !== 'true';
       render();
     });
-    $('#ratingsToggle').onclick = () => { store.set('l820-ratings', ratingsOn() ? '0' : '1'); applyRatings(); render(); };
-    document.querySelectorAll('.rating').forEach((r) => r.onclick = (e) => {
-      if (ratingsOn() || r.classList.contains('revealed')) return;
+    if ($('#ratingsToggle')) $('#ratingsToggle').onclick = () => { store.set('l820-ratings', ratingsOn() ? '0' : '1'); applyRatings(); render(); };
+    document.querySelectorAll('.rating:not(.locked)').forEach((r) => r.onclick = (e) => {
+      if (ratingsShown() || r.classList.contains('revealed')) return;
       e.stopPropagation();
       r.classList.add('revealed');
       S.revealed.push(r.dataset.r);
@@ -2337,7 +2347,7 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
       <div class="row g">${sl('G')}</div>`;
 
     const filled = Object.keys(S.lineup).length;
-    const showNum = ratingsOn() || S.phase !== 'draft';
+    const showNum = ratingsShown() || S.phase !== 'draft';
     $('#strength').textContent = filled === 0 ? '–' : showNum ? (filled === 6 ? ev.total.toFixed(1) : (ev.base / G.SLOTS.filter((s) => S.lineup[s.id]).reduce((a, s) => a + s.w, 0)).toFixed(1) + (filled < 6 ? ' (kesken)' : '')) : '?';
     // Kultavire näkyy omana sirunaan: vaikutus joukkueen vahvuuteen = pelipaikan paino × vire
     const vireRows = ev.rows.filter((row) => row.player.vire);
