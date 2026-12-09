@@ -820,6 +820,8 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
   // kun avaaja on pelannut saman päivän haasteen. Linkki osoittaa aina GitHub Pages -versioon,
   // ellei peliä ajeta siellä tai paikallisesti.
   const PAGES_URL = 'https://epkoski-cmd.github.io/leijonien-kultakausi/';
+  // Pelin osoite jakoon: GitHub Pages, paitsi kun peliä ajetaan siellä tai paikallisesti (testaus)
+  const gameUrl = () => /github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname) ? location.origin + location.pathname : PAGES_URL;
   const MEDAL_CODE = { gold: 'g', silver: 's', bronze: 'b' };
   const ORDER = ['LW', 'C', 'RW', 'D1', 'D2', 'G'];
   const b64enc = (s) => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -840,8 +842,7 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
     for (let i = c.games.length - 1; i >= 0; i--) g = g * 3 + GAME_TRIT[c.games[i]];
     const p = [Number(ds.replace(/-/g, '')).toString(36), encodeURIComponent(name.slice(0, 20)).replace(/\./g, '%2E'), MEDAL_CODE[c.medal] || 'x',
       Math.round(c.rating * 10).toString(36), g.toString(36), ORDER.map((id) => playerCode(c.lineup[id])).join('')];
-    const local = /github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
-    return (local ? location.origin + location.pathname : PAGES_URL) + '#h=' + p.join('.');
+    return gameUrl() + '#h=' + p.join('.');
   }
   function parseShort(str) {
     const p = str.split('.');
@@ -2282,6 +2283,9 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
     x.font = `500 28px ${B}`; x.fillStyle = C.muted;
     const foot = (top ? `Pistekuningas ${top.n} ${top.g}+${top.a}   ·   ` : '') + `Vahvuus ${d.rating.toFixed(1)}`;
     x.fillText(foot, PAD, H - 64);
+    // Pelin osoite, jotta kuvan näkevä löytää pelin (ilman https-alkua)
+    fitFont(x, PAGES_URL.replace(/^https:\/\//, '').replace(/\/$/, ''), 600, 26, BC, W - PAD * 2 - 420);
+    x.fillStyle = C.ink; x.fillText(PAGES_URL.replace(/^https:\/\//, '').replace(/\/$/, ''), PAD, H - 28);
     x.font = `600 24px ${BC}`; x.textAlign = 'right'; x.fillStyle = C.gold;
     x.fillText('LEIJONIEN KULTAKAUSI · FANIPELI', W - PAD, H - 28);
     x.textAlign = 'left';
@@ -2315,7 +2319,8 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
       (() => { const ea = r.eht && ehtAward({ eht: { champion: r.eht.champion, cups: r.eht.cups } }); return ea ? `\n★ ${ea.title}: ${ea.n}` : ''; })() +
       (() => { const e = expectation(r); return e ? `\n${e.head} (ennakko: ${e.pre.toLowerCase()})` : ''; })() +
       (r.newGoals && r.newGoals.length ? `\n${r.newGoals.length > 1 ? 'Uudet merkit' : 'Uusi merkki'}: ${r.newGoals.map((id) => goalById(id).name).join(', ')}` : '') +
-      `\nVahvuus ${r.rating.toFixed(1)}`;
+      `\nVahvuus ${r.rating.toFixed(1)}` +
+      `\nPelaa: ${gameUrl()}`;
   }
 
   function copyResult() {
