@@ -631,8 +631,34 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
     return { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), round: 1, mode: store.get('lkk-mode') === 'aika' ? 'aika' : 'turnaus', draw: null, drawn: [], rerolls: 1, history: [], future: [], revealed: [], lineup: {}, phase: 'draft', result: null, eraHistory: [], groupOpen: {}, shown: 0, openGame: null, oppForm: G.rollOppForm() };
   }
 
+  // Pelin tila selaimeen (IDEAT 20, T1–T2): draft ja kausi jatkuvat samasta kohdasta, kun sivu ladataan
+  // uudelleen tai puhelin sulkee taustalle jääneen välilehden. Molempien välilehtien tila tallennetaan.
+  // Päivän haaste palautetaan vain samana päivänä.
+  const STATE_KEY = 'lkk-tila';
+  function saveState() {
+    if (!S) return;
+    try {
+      const other = S.daily ? { draft: tabState.draft } : { daily: tabState.daily };
+      store.set(STATE_KEY, JSON.stringify({ v: 1, S, ...other }));
+    } catch (e) {}
+  }
+  function loadState() {
+    try {
+      const d = JSON.parse(store.get(STATE_KEY));
+      if (!d || d.v !== 1 || !d.S || typeof d.S !== 'object') return {};
+      const today = todayStr();
+      const okDaily = (x) => x && x.daily === today;
+      if (d.daily && okDaily(d.daily)) tabState.daily = d.daily;
+      if (d.draft && !d.draft.daily) tabState.draft = d.draft;
+      if (d.S.daily && !okDaily(d.S)) return tabState.draft ? { S: tabState.draft } : {};
+      return { S: d.S };
+    } catch (e) { return {}; }
+  }
   function start(data) {
+    if (!(data && data.S)) data = loadState();
     S = data && data.S ? data.S : fresh();
+    S.spin = !!S.spin;
+    if (S.phase === 'result') S.animate = false;
     if (!S.groupOpen) S.groupOpen = {};
     if (!S.id) S.id = Date.now().toString(36);
     if (!S.history) { S.history = []; S.future = []; }
@@ -1166,6 +1192,10 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
   function applyRatings() { document.body.classList.toggle('show-ratings', ratingsShown()); }
 
   function render() {
+    renderInner();
+    saveState();
+  }
+  function renderInner() {
     document.body.dataset.phase = S.phase;
     applyRatings();
     $('#draftCol').classList.remove('spinning', 'revealed');
@@ -2314,6 +2344,10 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
 
 
   window.claude?.hot?.snapshot?.(() => ({ S }));
-  window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+  addEventListener('pagehide', saveState);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveState(); });
+  // Vioittunut tallennus ei saa estää pelaamista: tyhjennetään ja aloitetaan alusta
+  const safeStart = (d) => { try { start(d); } catch (e) { store.set(STATE_KEY, ''); tabState.draft = tabState.daily = null; start({ S: fresh() }); } };
+  window.claude?.hot?.ready ? window.claude.hot.ready(safeStart) : safeStart(window.claude?.hot?.data ?? {});
 })();
 </script>

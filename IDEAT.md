@@ -387,6 +387,8 @@ Pelattu Playwrightilla puhelimen (390 px) ja tietokoneen (1100 px) leveydellä: 
   Toisto: 1) Pelaa haasteen draft. 2) Valitse "Pelaa ottelu kerrallaan" ja pelaa 1–2 ottelua. 3) Lataa sivu uudelleen.
   Odotettu: haaste jatkuu samasta ottelusta. Todellinen: avautuu Draft-välilehti. Päivän haaste -välilehdellä näkyy heti koko kauden tulos ja vertailu kaveriin. Tulos ei katoa (tallentuu kauden alussa), mutta jännitys menee.
 
+- **Korjattu 9.12.2026 (T1–T2):** pelin tila tallennetaan selaimeen (lkk-tila) aina kun näkymä päivittyy sekä kun sivu siirtyy taustalle. Sivun avautuessa jatketaan samasta kohdasta: draftin kierros ja valinnat, ottelu kerrallaan -kauden ottelu, tulossivu (ilman uutta animaatiota) ja kummankin välilehden tila. Päivän haaste palautuu vain samana päivänä; eilinen haaste ohitetaan. Vioittunut tallennus tyhjennetään ja peli alkaa alusta. Tallennuksen koko noin 25 kt.
+
 **Häiritsevät**
 - **T3. Kielioppi: "Voitit Pekka".**
   Toisto: avaa kaverin haastelinkki (nimi Pekka), pelaa haaste paremmalla tuloksella. Odotettu: "Voitit Pekan" tai taivutukseton muoto, esim. "Voitit! Pekka jäi taakse". Todellinen: "Voitit Pekka", "Voitit Matti".
