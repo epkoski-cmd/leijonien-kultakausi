@@ -17,6 +17,8 @@ Selaimessa pelattava jääkiekon draft-peli. Kokoa kaikkien aikojen Leijonat arv
 - `build.py` – yhdistää tiedostot: `docs/index.html` (GitHub Pages) ja `leijonat.html`
 - `tools/sim-tavoitteet.js` – tavoitteiden simulointi (`node tools/sim-tavoitteet.js 2000`): kuinka usein kukin merkki täyttyy eri draft-tavoilla
 - `IDEAT.md` – idealista
+- `CLAUDE.md` – työtapa ja säännöt tekoälyavusteiselle kehitykselle (roolit, valmiin määritelmä, testaus)
+- `TYOTILAUS-POHJA.md` – pohja tehtävän antamiseen
 
 Muutosten jälkeen aja `python3 build.py`.
 
