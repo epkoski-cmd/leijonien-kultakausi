@@ -17,7 +17,7 @@
 <meta name="theme-color" content="#0d1b2e">
 <script data-goatcounter="https://kultakausi.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <title>Leijonien kultakausi</title>
-<meta name="lkk-version" content="16d0f98">
+<meta name="lkk-version" content="988127b">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -152,6 +152,7 @@ button.opt:hover { background: var(--blue); color: #fff; }
 .pos { font-size: 11px; padding: 2px 0; }
 .rating { cursor: pointer; filter: blur(5px); opacity: .8; transition: filter .25s, opacity .25s; user-select: none; min-width: 26px; text-align: center; }
 .rating.revealed, .show-ratings .rating { filter: none; opacity: 1; cursor: default; }
+.rating.locked { cursor: default; }
 .rating-info.after-list { margin-top: 14px; }
 .rating-info { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-top: 6px; font-size: 13px; color: var(--muted); }
 .rating-info .demo { font-family: var(--f-display); font-weight: 800; font-size: 16px; color: var(--blue); filter: blur(3px); }
@@ -340,6 +341,9 @@ button.opt:hover { background: var(--blue); color: #fff; }
 .res-badge.hopea { color: var(--silver); border-color: var(--silver); }
 .res-badge.pronssi { color: var(--bronze); border-color: var(--bronze); }
 .mode-tabs { flex-basis: 100%; display: flex; gap: 6px; }
+.goal-tab { margin-left: auto; font: inherit; font-family: var(--f-data); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: #a9b9cf; cursor: pointer; background: #16263d; border: 1px solid #253a58; border-radius: 999px; padding: 4px 12px; white-space: nowrap; }
+.goal-tab b { font-family: var(--f-display); font-size: 17px; letter-spacing: 0; color: #ffd34d; margin-left: 4px; }
+.goal-tab:hover { border-color: #ffd34d; }
 .mtab { font: inherit; font-family: var(--f-display); font-weight: 700; font-size: 17px; letter-spacing: .03em; text-transform: uppercase; color: var(--board-ink); background: transparent; border: 1.5px solid color-mix(in srgb, var(--board-ink) 35%, transparent); border-radius: 999px; padding: 6px 16px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
 .mtab[aria-selected="true"] { background: #ffd34d; color: #0d1b2e; border-color: #ffd34d; }
 .mdot { width: 8px; height: 8px; border-radius: 50%; background: #ff5a5a; display: inline-block; }
@@ -454,6 +458,16 @@ button.opt:hover { background: var(--blue); color: #fff; }
 .clock b { white-space: nowrap; }
 .clock .best-box { font: inherit; color: inherit; cursor: pointer; background: #16263d; border: 1px solid #253a58; border-radius: 4px; padding: 6px 10px; text-align: center; min-width: 64px; }
 .clock .best-box:hover { border-color: #ffd34d; }
+.gdot { width: 14px; height: 14px; border-radius: 50%; flex: none; display: inline-block; box-shadow: inset 0 0 0 2px rgba(255,255,255,.35); }
+.gdot.gold { background: var(--gold); } .gdot.silver { background: var(--silver); } .gdot.bronze { background: var(--bronze); }
+.goal-new { border: 2px solid var(--gold); border-radius: 6px; padding: 12px 14px; background: var(--panel); display: grid; gap: 8px; }
+.goal-row { display: grid; grid-template-columns: 14px 1fr; gap: 2px 10px; align-items: center; }
+.goal-row b { font-family: var(--f-display); font-size: 18px; text-transform: uppercase; line-height: 1.1; }
+.goal-row span.gd { grid-column: 2; color: var(--muted); font-size: 13.5px; line-height: 1.35; }
+.goal-row.off { opacity: .55; } .goal-row.off .gdot { filter: grayscale(1); }
+.goal-list { display: grid; gap: 10px; }
+.goal-list h3 { margin: 6px 0 0; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-family: var(--f-data); }
+.goal-new .link-btn { justify-self: start; }
 .clock span { white-space: nowrap; }
 .slot { position: relative; }
 .vdots { position: absolute; top: 4px; right: 5px; display: flex; gap: 3px; }
@@ -608,7 +622,7 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
   </aside>
 </main>
 
-<footer class="wrap site-foot">Epävirallinen fanipeli. Ei yhteyttä Suomen Jääkiekkoliittoon, IIHF:ään tai NHL:ään. Pelaajien arviot ovat tekijän näkemyksiä. Kävijämäärä lasketaan GoatCounterilla ilman evästeitä. <span class="ver">Versio 27.11.2026 klo 18.03 · 16d0f98</span></footer>
+<footer class="wrap site-foot">Epävirallinen fanipeli. Ei yhteyttä Suomen Jääkiekkoliittoon, IIHF:ään tai NHL:ään. Pelaajien arviot ovat tekijän näkemyksiä. Kävijämäärä lasketaan GoatCounterilla ilman evästeitä. <span class="ver">Versio 30.11.2026 klo 16.35 · 988127b</span></footer>
 <div class="update-bar" id="updateBar" role="status" hidden><span>Pelistä on uusi versio.</span><button class="btn primary" id="updateBtn">Päivitä</button><button class="btn" id="updateLater">Myöhemmin</button></div>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
@@ -1546,7 +1560,45 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
     return { title: 'Alkusarjaan jäätiin', line: 'Kokoonpano ei kantanut. Uusi draft?' };
   }
 
-  const api = { EHT_TEAMS, ERAS, PLAYERS, TOURNAMENTS, SLOTS, POS_LABEL, SYNERGIES, OPPONENTS, STAGES, SEASON_GAMES, CONFIG, CHEM_CAP, BORN, STANDOUT, inTournament, fitPenalty, seasonStats, pickDepth, forecast, seededRng, rollOppForm, gameOutlook, CONTENDERS, FINAL_EDGE, GOLD_FORM, STAR_FORM, vsForecast, resultRank, evaluateTeam, simulateSeason, verdict, winProb, shuffle };
+  // Tavoitteet (IDEAT 18.3): pysyvät merkit vapaaseen draftiin. Taso 1 pronssi, 2 hopea, 3 kulta.
+  // check(ctx): ctx = { players: kentän kuusi pelaajaa turnausarvioineen, ev: evaluateTeam, r: kauden tulos,
+  //   mode: 'turnaus' | 'aika', rerolled: käytettiinkö "Arvo uusi", fc: kauden ennuste (forecast) }
+  // Tasot ja rajat on asetettu simuloimalla (tools/sim-tavoitteet.js): tavoitteeseen pyrkivä draft onnistuu
+  // pronssissa yli 60 %, hopeassa 10–60 % ja kullassa alle 10 % kausista.
+  const GOAL_POINTS = 30;
+  const GOAL_GROUPS = ['Tulos', 'Kokoonpano', 'Draftin tapa', 'Kausi'];
+  const gold = (c) => c.r.medal === 'gold';
+  const tour = (c) => c.mode === 'turnaus';
+  const allAge = (c, f) => c.players.every((p) => p.age != null && f(p.age));
+  const ownPoints = (c) => {
+    const names = c.players.map((p) => p.n);
+    return Math.max(0, ...seasonStats(c.r.games).filter((x) => names.includes(x.n)).map((x) => x.p));
+  };
+  const GOALS = [
+    { id: 'mitali', g: 0, tier: 1, name: 'Ensimmäinen mitali', desc: 'Voita mikä tahansa MM-mitali.', check: (c) => !!c.r.medal },
+    { id: 'kulta', g: 0, tier: 2, name: 'Maailmanmestarit', desc: 'Voita MM-kulta.', check: gold },
+    { id: 'eht', g: 0, tier: 1, name: 'EHT-mestari', desc: 'Voita Euro Hockey Tour.', check: (c) => !!(c.r.eht && c.r.eht.champion) },
+    { id: 'eht4', g: 0, tier: 2, name: 'Puhdas pöytä', desc: 'Voita kaikki neljä EHT-turnausta.', check: (c) => !!(c.r.eht && c.r.eht.cups.length === 4) },
+    { id: 'tupla', g: 0, tier: 2, name: 'Kaksoisvoitto', desc: 'Voita EHT-mestaruus ja MM-kulta samana vuonna.', check: (c) => gold(c) && !!(c.r.eht && c.r.eht.champion) },
+    { id: 'kultakausi', g: 0, tier: 3, name: 'Kultakausi', desc: 'Täydellinen kausi: 22 voittoa ja MM-kulta.', check: (c) => !!c.r.perfect },
+    { id: 'suoni', g: 1, tier: 1, name: 'Kultasuoni', desc: 'Kokoa kenttä, jossa on vähintään yksi kultasuoni.', check: (c) => c.ev.chem.length >= 1 },
+    { id: 'suonet3', g: 1, tier: 2, name: 'Kultakaivos', desc: 'Kokoa kenttä, jossa on vähintään kolme kultasuonta.', check: (c) => c.ev.chem.length >= 3 },
+    { id: 'nuoret', g: 1, tier: 2, name: 'Nuoret leijonat', desc: 'Voita mitali, kun koko kenttä on alle 26-vuotiaita.', check: (c) => !!c.r.medal && allAge(c, (a) => a < 26) },
+    { id: 'nuoretkulta', g: 1, tier: 3, name: 'Nuoret mestarit', desc: 'Voita MM-kulta, kun koko kenttä on alle 26-vuotiaita.', check: (c) => gold(c) && allAge(c, (a) => a < 26) },
+    { id: 'konkarit', g: 1, tier: 3, name: 'Konkarit', desc: 'Voita mitali, kun koko kenttä on vähintään 32-vuotiaita.', check: (c) => !!c.r.medal && allAge(c, (a) => a >= 32) },
+    { id: 'eitahtia', g: 1, tier: 2, name: 'Rivimiehet', desc: 'Voita mitali turnausarvonnalla ilman yhtään ★-pelaajaa.', check: (c) => tour(c) && !!c.r.medal && c.players.every((p) => !p.star) },
+    { id: 'eiteemua', g: 1, tier: 2, name: 'Ilman Teemua', desc: 'Voita MM-kulta ilman Teemu Selännettä.', check: (c) => gold(c) && c.players.every((p) => p.n !== 'Teemu Selänne') },
+    { id: 'eivire', g: 1, tier: 3, name: 'Ilman virettä', desc: 'Voita MM-kulta turnausarvonnalla ilman kultavirettä ja tähtivirettä.', check: (c) => tour(c) && gold(c) && c.players.every((p) => !p.vire && !p.starBonus) },
+    { id: 'aika', g: 2, tier: 1, name: 'Aikamatkaaja', desc: 'Voita mitali aikakausiarvonnalla.', check: (c) => c.mode === 'aika' && !!c.r.medal },
+    { id: 'eka', g: 2, tier: 2, name: 'Ensimmäinen ajatus', desc: 'Voita MM-kulta käyttämättä "Arvo uusi" -valintaa.', check: (c) => !c.rerolled && gold(c) },
+    { id: 'sukupolvi', g: 2, tier: 2, name: 'Yksi sukupolvi', desc: 'Voita mitali, kun koko kenttä on samalta aikakaudelta.', check: (c) => !!c.r.medal && c.ev.chem.some((x) => x.kind === 'era') },
+    { id: 'muuri', g: 3, tier: 2, name: 'Muuri', desc: 'Voita MM-finaali päästämättä maalia.', check: (c) => c.r.games.some((x) => x.round === 'Finaali' && x.win && x.a === 0) },
+    { id: 'piste', g: 3, tier: 2, name: 'Pistekuningas', desc: `Oma pelaaja tekee kaudella vähintään ${GOAL_POINTS} pistettä.`, check: (c) => ownPoints(c) >= GOAL_POINTS },
+    { id: 'yli', g: 3, tier: 3, name: 'Yllättäjä', desc: 'Voita MM-kulta, kun joukkuetta ei pidetty kulta- eikä mitalisuosikkina.', check: (c) => gold(c) && !!c.fc && !['Kultasuosikki', 'Mitalisuosikki'].includes(c.fc.label) },
+  ];
+  const checkGoals = (ctx) => GOALS.filter((x) => x.check(ctx)).map((x) => x.id);
+
+  const api = { GOALS, GOAL_GROUPS, GOAL_POINTS, checkGoals, EHT_TEAMS, ERAS, PLAYERS, TOURNAMENTS, SLOTS, POS_LABEL, SYNERGIES, OPPONENTS, STAGES, SEASON_GAMES, CONFIG, CHEM_CAP, BORN, STANDOUT, inTournament, fitPenalty, seasonStats, pickDepth, forecast, seededRng, rollOppForm, gameOutlook, CONTENDERS, FINAL_EDGE, GOLD_FORM, STAR_FORM, vsForecast, resultRank, evaluateTeam, simulateSeason, verdict, winProb, shuffle };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Leijonat = api;
 })(this);
@@ -1580,6 +1632,7 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
     if (!S.mode) { S.mode = 'aika'; S.draw = S.era || null; S.drawn = []; }
     if (S.phase === 'draft' && !S.draw) { S.draw = rollDraw(); S.spin = true; }
     if (!S.revealed) S.revealed = [];
+    backfillGoals();
     applyRatings();
     const intro = !store.get('lkk-seen-intro') && S.phase === 'draft' && !Object.keys(S.lineup).length;
     if (intro) showIntro(openChallengeLink);
@@ -1800,6 +1853,11 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
   // Järjestys kuten omassa ennätyksessä: voitot, sitten mitali, sitten vähemmän varsinaisen ajan tappioita
   const cmpCards = (a, b) => (a.W - b.W) || ((MEDAL_RANK[a.medal] || 0) - (MEDAL_RANK[b.medal] || 0)) || (b.L - a.L);
   const rivalName = (r) => r.name || 'Kaveri';
+  // Oma haastelinkki: sama tulos, samat ottelut ja sama kenttä kuin omassa päivän tuloksessa
+  const sameCard = (a, b) => !!a && !!b && a.W === b.W && a.L === b.L && a.OTL === b.OTL && (a.games || []).join('') === (b.games || []).join('') &&
+    ORDER.every((id) => playerCode(a.lineup[id] || '') === playerCode(b.lineup[id] || ''));
+  const isOwnResult = (r) => { const mine = dailyResult(r.ds); return !!mine && sameCard(mine.card, r); };
+  const realRivals = (ds) => rivalsFor(ds).filter((r) => !isOwnResult(r));
   const medalTxt = (m) => m ? MEDAL[m][1] : 'Ei mitalia';
   function vsHtml(me, r) {
     const c = cmpCards(me, r), who = esc(rivalName(r));
@@ -1829,21 +1887,28 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
   }
   // Kaverien tulokset: vertailu, jos oma tulos on jo tallessa, muuten pelkkä tulos ilman kenttää
   function rivalsHtml(ds) {
-    const list = rivalsFor(ds);
+    const list = realRivals(ds);
     if (!list.length) return '';
     const mine = dailyResult(ds);
     if (mine) return list.map((r) => vsHtml(mine.card, r)).join('');
-    return list.map((r) => `<div class="daily-card"><div><b>${esc(rivalName(r))} haastaa sinut: ${r.W}–${r.L}–${r.OTL} · ${medalTxt(r.medal)}</b><span>Kaverin kenttä paljastuu, kun olet pelannut kautesi. Pystytkö parempaan?</span></div></div>`).join('');
+    return list.map((r) => `<div class="daily-card"><div><b>${esc(rivalName(r))} haastaa sinut: ${r.W}–${r.L}–${r.OTL} · ${medalTxt(r.medal)}</b><span>Kaverin kenttä paljastuu, kun olet pelannut kautesi. Sen jälkeen voit lähettää tuloksesi takaisin.</span></div></div>`).join('');
   }
   function challengeBoxHtml() {
     if (!S.daily || !dailyResult(S.daily)) return '';
     const canShare = !!navigator.share && matchMedia('(pointer: coarse)').matches;
+    const rivals = realRivals(S.daily), names = [...new Set(rivals.map((r) => r.name).filter(Boolean))];
+    const to = names.length === 1 && rivals.length === 1 ? esc(names[0]) : '';
+    const label = rivals.length ? 'Lähetä tuloksesi kaverille' : 'Haasta kaveri';
+    const intro = rivals.length
+      ? `Lähetä tuloksesi kaverillesi${to ? ' ' + to : ''}: linkistä hän näkee saman vertailun ja kumpi voitti. Samalla linkillä voit haastaa muitakin.`
+      : 'Lähetä linkki: kaveri pelaa saman päivän haasteen ja näkee, kumpi pärjäsi paremmin. Kenttäsi paljastuu hänelle vasta, kun hän on pelannut. Hän voi lähettää oman tuloksensa takaisin samalla tavalla.';
+    const btn = rivals.length ? (canShare ? 'Lähetä tuloksesi' : 'Kopioi tuloslinkki') : (canShare ? 'Jaa haastelinkki' : 'Kopioi haastelinkki');
     return `<div class="chal">
-      <span class="label">Haasta kaveri</span>
-      <p>Lähetä linkki: kaveri pelaa saman päivän haasteen ja näkee, kumpi pärjäsi paremmin. Kenttäsi paljastuu hänelle vasta, kun hän on pelannut.</p>
+      <span class="label">${label}</span>
+      <p>${intro}</p>
       <div class="chal-row">
         <input id="chalName" maxlength="20" placeholder="Nimesi (vapaaehtoinen)" autocomplete="nickname" value="${esc(store.get('lkk-nick') || '')}">
-        <button class="btn primary" id="chalBtn">${canShare ? 'Jaa haastelinkki' : 'Kopioi haastelinkki'}</button>
+        <button class="btn primary" id="chalBtn">${btn}</button>
         <span class="copied" id="chalOk" hidden>Kopioitu</span>
       </div>
       <textarea class="share" id="chalText" rows="3" hidden readonly></textarea>
@@ -1858,7 +1923,10 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
       const name = $('#chalName').value.trim();
       store.set('lkk-nick', name);
       const c = rec.card, url = challengeUrl(ds, c, name);
-      const text = `Leijonien kultakausi · Päivän haaste ${dayLabel(ds)}: ${c.W}–${c.L}–${c.OTL} · ${medalTxt(c.medal).toLowerCase()}. Pystytkö parempaan?`;
+      const res = `${c.W}–${c.L}–${c.OTL} · ${medalTxt(c.medal).toLowerCase()}`;
+      const text = realRivals(ds).length
+        ? `Leijonien kultakausi · Päivän haaste ${dayLabel(ds)}: minun tulokseni ${res}. Avaa linkki, niin näet kumpi voitti.`
+        : `Leijonien kultakausi · Päivän haaste ${dayLabel(ds)}: ${res}. Pystytkö parempaan? Pelaa linkistä ja lähetä tuloksesi takaisin.`;
       track('haaste-linkki-jaettu', 'Haastelinkki jaettu');
       const fallback = () => { const ta = $('#chalText'); ta.value = text + '\n' + url; ta.hidden = false; ta.select(); };
       if (navigator.share && matchMedia('(pointer: coarse)').matches) {
@@ -1877,6 +1945,12 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
     history.replaceState(null, '', location.pathname + location.search);
     const r = m[0].startsWith('#h=') ? parseShort(m[1]) : parseChallenge(m[1]);
     if (!r) { toast('Haastelinkki ei avautunut. Pyydä kaveriltasi uusi linkki.'); return; }
+    if (isOwnResult(r)) {
+      if (r.ds === todayStr() && S.daily !== r.ds) switchTab('daily');
+      showModal(`<div class="label">Päivän haaste ${dayLabel(r.ds)}</div><h2 id="modalTitle">Tämä on <span class="gold">oma haastelinkkisi</span></h2>
+        <p>Linkissä on oma tuloksesi ${r.W}–${r.L}–${r.OTL}. Lähetä se kaverille: hän pelaa saman haasteen ja lähettää oman tuloksensa takaisin. Kun avaat hänen linkkinsä, näet vertailun.</p>`, 'Selvä', null);
+      return;
+    }
     saveRival(r);
     track('haaste-linkki-avattu', 'Haastelinkki avattu');
     const today = todayStr(), who = esc(rivalName(r));
@@ -1886,10 +1960,10 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
       else if (S.phase === 'dailyDone' && !dailyResult(today)) startDaily();
       else render();
       if (dailyResult(today)) {
-        showModal(`<div class="label">Päivän haaste ${dayLabel(today)}</div><h2 id="modalTitle">${who} <span class="gold">haastoi</span></h2>${line}<p>Olet jo pelannut tämän päivän haasteen. Vertailu näkyy haasteen tuloksessa.</p>`,
+        showModal(`<div class="label">Päivän haaste ${dayLabel(today)}</div><h2 id="modalTitle">${who} <span class="gold">haastoi</span></h2>${line}<p>Olet jo pelannut tämän päivän haasteen. Vertailu näkyy haasteen tuloksessa, ja sieltä voit lähettää tuloksesi takaisin.</p>`,
           'Katso vertailu', () => { const v = document.querySelector('.vs'); v && v.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
       } else {
-        showModal(`<div class="label">Päivän haaste ${dayLabel(today)}</div><h2 id="modalTitle">${who} <span class="gold">haastaa sinut</span></h2>${line}<p>Pelaa sama haaste: samat turnaukset ja samat vastustajat. Kaverin kenttä paljastuu, kun olet pelannut kautesi. Yksi yritys päivässä.</p>`,
+        showModal(`<div class="label">Päivän haaste ${dayLabel(today)}</div><h2 id="modalTitle">${who} <span class="gold">haastaa sinut</span></h2>${line}<p>Pelaa sama haaste: samat turnaukset ja samat vastustajat. Kaverin kenttä paljastuu, kun olet pelannut kautesi. Yksi yritys päivässä. Lopuksi voit lähettää tuloksesi takaisin.</p>`,
           'Pelaa haaste', null);
       }
       return;
@@ -1906,8 +1980,10 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
     if (!el) return;
     const played = !!dailyResult(todayStr());
     el.innerHTML = `<button class="mtab" role="tab" data-tab="draft" aria-selected="${!S.daily}">Draft</button>
-      <button class="mtab" role="tab" data-tab="daily" aria-selected="${!!S.daily}">Päivän haaste${played ? '' : '<i class="mdot" aria-label="pelaamatta"></i>'}</button>`;
+      <button class="mtab" role="tab" data-tab="daily" aria-selected="${!!S.daily}">Päivän haaste${played ? '' : '<i class="mdot" aria-label="pelaamatta"></i>'}</button>
+      <button class="goal-tab" id="goalBox" title="Vapaan draftin tavoitteet">Merkit <b id="goalCount">${G.GOALS.filter((g) => goalStore()[g.id]).length}/${G.GOALS.length}</b></button>`;
     el.querySelectorAll('.mtab').forEach((b) => b.onclick = () => switchTab(b.dataset.tab));
+    $('#goalBox').onclick = showGoals;
   }
   function switchTab(tab) {
     if ((tab === 'daily') === !!S.daily) return;
@@ -2056,10 +2132,15 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
   const placeable = (p) => openSlots().some((s) => G.fitPenalty(p, s.pos) !== null);
   const ratingsOn = () => store.get('l820-ratings') === '1';
 
-  function applyRatings() { document.body.classList.toggle('show-ratings', ratingsOn()); }
+  // Päivän haasteessa arviot ovat aina piilossa: valinnat tehdään tiedon ja pelisilmän varassa.
+  // Luvut näkyvät vain vapaassa draftissa (napauttamalla tai "Näytä kaikki").
+  const ratingsHidden = () => !!S.daily;
+  const ratingsShown = () => !ratingsHidden() && ratingsOn();
+  function applyRatings() { document.body.classList.toggle('show-ratings', ratingsShown()); }
 
   function render() {
     document.body.dataset.phase = S.phase;
+    applyRatings();
     $('#draftCol').classList.remove('spinning', 'revealed');
     $('#roundNo').textContent = S.phase === 'draft' ? Math.min(S.round, 6) + '/6' : 'Valmis';
     $('#roundLbl').textContent = S.phase === 'draft' ? 'Kierros' : S.phase === 'ready' ? 'Draft' : S.phase === 'dailyDone' ? 'Haaste' : 'Kausi';
@@ -2237,7 +2318,9 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
         const one = opts.length === 1;
         const inner = `<span class="pos ${p.p}" title="${anyFwd ? 'Hyökkääjä, mikä tahansa hyökkäyspaikka' : ''}">${posTxt}</span>
           <span class="pl-main"><span class="pl-name">${esc(p.n)}</span>${p.age != null ? `<span class="pl-age" title="Ikä turnauksen aikaan">${p.age} v</span>` : ''}${dis ? '' : synBadge(p)}<span class="pl-hint">${rest ? '<span class="rest-tag">Lepovuorossa</span> pelasi edellisessä draftissasi' : (p.star ? `<span class="star-tag" title="${p.star === 'A' ? 'Turnauksen palkinto tai tähdistökenttä' : p.p === 'G' ? 'Torjuntaprosentin top 5' : 'Pistepörssin top 10'}: tähtivire +${p.starBonus}">★ ${p.star === 'A' ? 'Turnauksen tähti' : p.p === 'G' ? 'Torjuntakärki' : 'Pistekärki'} +${p.starBonus}</span> ` : '') + esc(taken(p) ? 'Jo joukkueessa' : shortHint(p.h))}</span></span>
-          <span class="rating${S.revealed.includes(p.n) ? ' revealed' : ''}" data-r="${esc(p.n)}" title="Taso 0–100. Napauta nähdäksesi.">${p.r}</span>`;
+          ${ratingsHidden()
+            ? '<span class="rating locked" title="Päivän haasteessa arviot ovat piilossa" aria-label="Arvio piilossa">88</span>'
+            : `<span class="rating${S.revealed.includes(p.n) ? ' revealed' : ''}" data-r="${esc(p.n)}" title="Taso 0–100. Napauta nähdäksesi.">${p.r}</span>`}`;
         const optHtml = (tag) => opts.map((o) => `<${tag} class="opt${o.pen ? (o.pen <= 4 ? ' warn' : ' bad') : ''}"${tag === 'button' ? ` data-n="${esc(p.n)}" data-slot="${o.slot.id}" aria-label="${esc(p.n)}: ${o.slot.label}${o.pen ? ', −' + o.pen : ''}"` : ''}>${o.slot.short}${o.pen ? ' −' + o.pen : ''}</${tag}>`).join('');
         if (dis) html += `<div class="pl off" title="${esc(p.n + ' – ' + p.h)}">${inner}<span class="pl-opts"></span></div>`;
         else if (one) html += `<button class="pl one" data-n="${esc(p.n)}" data-slot="${opts[0].slot.id}" title="${esc(p.n + ' – ' + p.h)}">${inner}<span class="pl-opts">${optHtml('span')}</span></button>`;
@@ -2246,7 +2329,9 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
       html += `</div></div>`;
     }
     // Arvioiden selitys listan alla: pelaaja lukee sen, kun luku alkaa kiinnostaa
-    html += `<div class="rating-info after-list">${ratingsOn()
+    html += `<div class="rating-info after-list">${ratingsHidden()
+        ? `<span><span class="demo">88</span> <b>Päivän haasteessa arviot ovat piilossa.</b> Kaikilla on samat arvonnat, joten tieto ja pelisilmä ratkaisevat. Nimi, ikä, tähtivire ★, kultavire ◆ ja kultasuonet näkyvät. Arvot näet vapaassa draftissa.</span>`
+        : ratingsOn()
         ? `<span>${tour ? 'Luku kortissa on pelaajan taso 0–100 tässä turnauksessa. Ikä vaikuttaa: huippu on noin 24–31-vuotiaana, maalivahdeilla 27–34. ★-merkityt loistivat tässä turnauksessa: tähtivire +2 tai +1, ja ikä painaa heillä vähemmän.' : 'Luku kortissa on pelaajan taso 0–100 huippuvuosinaan.'}</span><button class="link-btn" id="ratingsToggle">Sumenna arviot</button>`
         : `<span><span class="demo">88</span> Sumea luku on pelaajan taso 0–100. Napauta lukua nähdäksesi sen.</span><button class="link-btn" id="ratingsToggle">Näytä kaikki</button>`}</div>`;
     $('#draftCol').innerHTML = html;
@@ -2275,9 +2360,9 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
       S.groupOpen[b.dataset.g] = b.getAttribute('aria-expanded') !== 'true';
       render();
     });
-    $('#ratingsToggle').onclick = () => { store.set('l820-ratings', ratingsOn() ? '0' : '1'); applyRatings(); render(); };
-    document.querySelectorAll('.rating').forEach((r) => r.onclick = (e) => {
-      if (ratingsOn() || r.classList.contains('revealed')) return;
+    if ($('#ratingsToggle')) $('#ratingsToggle').onclick = () => { store.set('l820-ratings', ratingsOn() ? '0' : '1'); applyRatings(); render(); };
+    document.querySelectorAll('.rating:not(.locked)').forEach((r) => r.onclick = (e) => {
+      if (ratingsShown() || r.classList.contains('revealed')) return;
       e.stopPropagation();
       r.classList.add('revealed');
       S.revealed.push(r.dataset.r);
@@ -2316,7 +2401,7 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
       <div class="row g">${sl('G')}</div>`;
 
     const filled = Object.keys(S.lineup).length;
-    const showNum = ratingsOn() || S.phase !== 'draft';
+    const showNum = ratingsShown() || S.phase !== 'draft';
     $('#strength').textContent = filled === 0 ? '–' : showNum ? (filled === 6 ? ev.total.toFixed(1) : (ev.base / G.SLOTS.filter((s) => S.lineup[s.id]).reduce((a, s) => a + s.w, 0)).toFixed(1) + (filled < 6 ? ' (kesken)' : '')) : '?';
     // Kultavire näkyy omana sirunaan: vaikutus joukkueen vahvuuteen = pelipaikan paino × vire
     const vireRows = ev.rows.filter((row) => row.player.vire);
@@ -2503,8 +2588,47 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
     try { window.goatcounter && window.goatcounter.count && window.goatcounter.count({ path, title, event: true }); } catch (e) {}
   }
 
+  // Tavoitteet (IDEAT 18.3): merkit vain vapaasta draftista, tallessa selaimessa (id → päivä)
+  const TIER = [null, ['bronze', 'Pronssi'], ['silver', 'Hopea'], ['gold', 'Kulta']];
+  function goalStore() {
+    try { const m = JSON.parse(store.get('lkk-goals')); return m && typeof m === 'object' ? m : {}; } catch (e) { return {}; }
+  }
+  const goalById = (id) => G.GOALS.find((x) => x.id === id);
+  function awardGoals() {
+    const lp = lineupPlayers(), r = S.result;
+    const got = G.checkGoals({ players: Object.values(lp), ev: G.evaluateTeam(lp), r, mode: S.mode, rerolled: S.rerolls < 1, fc: r.forecast });
+    const m = goalStore(), fresh = got.filter((id) => !m[id]);
+    for (const id of fresh) { m[id] = todayStr(); track('tavoite-' + id, 'Tavoite: ' + goalById(id).name); }
+    if (fresh.length) store.set('lkk-goals', JSON.stringify(m));
+    return fresh;
+  }
+  // Vanha ennätyskortti mitalilla: Ensimmäinen mitali myönnetään takautuvasti
+  function backfillGoals() {
+    const m = goalStore(), c = bestCard();
+    if (!m.mitali && c && c.medal) { m.mitali = todayStr(); store.set('lkk-goals', JSON.stringify(m)); }
+  }
+  const goalRow = (g, date) => `<div class="goal-row${date === false ? ' off' : ''}"><i class="gdot ${TIER[g.tier][0]}" aria-label="${TIER[g.tier][1]}"></i><b>${esc(g.name)}</b><span class="gd">${esc(g.desc)}${date ? ` · ${dayLabel(date)}${date.slice(0, 4)}` : ''}</span></div>`;
+  function newGoalsHtml(r) {
+    if (!r.newGoals || !r.newGoals.length) return '';
+    const m = goalStore();
+    return `<div class="goal-new"><span class="label">${r.newGoals.length > 1 ? 'Uudet merkit' : 'Uusi merkki'}</span>
+      ${r.newGoals.map((id) => goalRow(goalById(id), m[id])).join('')}
+      <button class="link-btn" id="allGoals">Kaikki merkit ${Object.keys(m).length}/${G.GOALS.length}</button></div>`;
+  }
+  function showGoals() {
+    const m = goalStore(), n = G.GOALS.filter((g) => m[g.id]).length;
+    const groups = G.GOAL_GROUPS.map((name, gi) => {
+      const list = G.GOALS.filter((g) => g.g === gi).sort((a, b) => a.tier - b.tier);
+      return `<h3>${esc(name)}</h3>${list.map((g) => goalRow(g, m[g.id] || false)).join('')}`;
+    }).join('');
+    showModal(`<div class="label">Vapaan draftin tavoitteet</div><h2 id="modalTitle">Merkit <span class="gold">${n}/${G.GOALS.length}</span></h2>
+      <p>Merkit kertyvät vapaasta draftista. Kokeile erilaisia kenttiä: osa merkeistä vaatii, että jätät parhaat valinnat väliin.</p>
+      <div class="goal-list">${groups}</div>`, 'Sulje', null);
+  }
+
   function finishSeason(animate) {
     const r = S.result;
+    if (!S.daily && !r.newGoals) r.newGoals = awardGoals();
     track('kausi-pelattu', 'Kausi pelattu');
     if (r.perfect) track('kausi-taydellinen', 'Täydellinen kausi 22–0');
     S.phase = 'result';
@@ -2898,6 +3022,7 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
           <div class="verdict"><h2>${esc(v.title)}</h2><p>${esc(v.line)}</p></div>
           ${dailyResultHtml()}
           ${expectationHtml(r)}
+          ${newGoalsHtml(r)}
           ${r.perfect ? `<div class="medal perfect"><span class="disc gold">22</span><div><b>Täydellinen kausi</b><span>Kaikki 22 ottelua voitettu.</span></div></div>` : ''}
           <div class="medal"><span class="disc ${m[0]}">${r.medal === 'gold' ? '1' : r.medal === 'silver' ? '2' : r.medal === 'bronze' ? '3' : '–'}</span><div><b>${m[1]}</b><span>${m[2]}</span></div></div>
           ${decisiveHtml(r)}
@@ -2920,6 +3045,7 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
         <div id="shareImgBox" class="share-box" hidden></div>
       </div>`;
     $('#again').onclick = restart;
+    if ($('#allGoals')) $('#allGoals').onclick = showGoals;
     $('#copy').onclick = copyResult;
     $('#mkImg').onclick = () => showShareImage(seasonCard(), $('#shareImgBox'));
     bindChallenge();
@@ -3124,6 +3250,7 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
       (r.mmAwards.awards.length ? '\n' + r.mmAwards.awards.map((a) => `★ ${a.title}: ${a.n}`).join('\n') : '') +
       (() => { const ea = r.eht && ehtAward({ eht: { champion: r.eht.champion, cups: r.eht.cups } }); return ea ? `\n★ ${ea.title}: ${ea.n}` : ''; })() +
       (() => { const e = expectation(r); return e ? `\n${e.head} (ennakko: ${e.pre.toLowerCase()})` : ''; })() +
+      (r.newGoals && r.newGoals.length ? `\n${r.newGoals.length > 1 ? 'Uudet merkit' : 'Uusi merkki'}: ${r.newGoals.map((id) => goalById(id).name).join(', ')}` : '') +
       `\nVahvuus ${r.rating.toFixed(1)}`;
   }
 
