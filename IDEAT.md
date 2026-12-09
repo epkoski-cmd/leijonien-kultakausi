@@ -374,3 +374,53 @@ Mitä tutkitaan jokaisesta: ydinsilmukka, päivän haaste ja jakaminen, ansainta
   - Pelin sisällä "Suomi" ja "Suomen maajoukkue" ovat turvallisia kuvaavia ilmauksia.
   - Kaksi vaihtoehtoa: lisenssi tai yhteistyö Jääkiekkoliiton kanssa (toisi myös näkyvyyttä) tai oma nimi.
   - Selainversio (GitHub Pages, ilmainen fanipeli) on pienempi riski kuin kaupallinen sovellus, mutta nimi kannattaa vaihtaa jo ennen kuin peli kasvaa.
+
+## 20. Testikierros 9.12.2026 (Claude, työtilaus: vain havainnot, ei korjauksia)
+Pelattu Playwrightilla puhelimen (390 px) ja tietokoneen (1100 px) leveydellä: uusi pelaaja esittelyineen, vapaa draft molemmilla arvontatavoilla, "Arvo uusi", Kumoa, välilehtien vaihto kesken draftin, kausi ottelu kerrallaan ja kerralla, jakokuva, Kopioi tulos, ennätyskortti, merkit sekä Päivän haaste kolmella pelaajalla (A haastaa B:n ja C:n, molemmat vastaavat). Konsolivirheitä ei ollut.
+
+**Vakavat**
+- **T1. Pelin tila katoaa, kun sivu ladataan uudelleen (vapaa draft).**
+  Toisto: 1) Aloita vapaa draft ja valitse 3 pelaajaa, tai pelaa "Pelaa ottelu kerrallaan" -kaudesta 4 ottelua. 2) Lataa sivu uudelleen.
+  Odotettu: peli jatkuu samasta kohdasta. Todellinen: uusi draft kierrokselta 1, kenttä ja kesken oleva kausi menetetään.
+  Huom: puhelimella sama tapahtuu todennäköisesti myös, kun selain sulkee taustalle jääneen välilehden (esim. käyttäjä käy WhatsAppissa). Tila on vain muistissa; start() saa tallennetun tilan vain artefaktiversiossa.
+- **T2. Päivän haaste ottelu kerrallaan: uudelleenlataus paljastaa lopputuloksen ja vie väärälle välilehdelle.**
+  Toisto: 1) Pelaa haasteen draft. 2) Valitse "Pelaa ottelu kerrallaan" ja pelaa 1–2 ottelua. 3) Lataa sivu uudelleen.
+  Odotettu: haaste jatkuu samasta ottelusta. Todellinen: avautuu Draft-välilehti. Päivän haaste -välilehdellä näkyy heti koko kauden tulos ja vertailu kaveriin. Tulos ei katoa (tallentuu kauden alussa), mutta jännitys menee.
+
+**Häiritsevät**
+- **T3. Kielioppi: "Voitit Pekka".**
+  Toisto: avaa kaverin haastelinkki (nimi Pekka), pelaa haaste paremmalla tuloksella. Odotettu: "Voitit Pekan" tai taivutukseton muoto, esim. "Voitit! Pekka jäi taakse". Todellinen: "Voitit Pekka", "Voitit Matti".
+- **T4. Kumoa ei toimi arvonta-animaation aikana, vaikka painike näyttää aktiiviselta.**
+  Toisto: valitse pelaaja ja paina heti (alle 2,5 s) "↶ Kumoa". Odotettu: valinta kumoutuu, tai painike on himmennetty animaation ajan. Todellinen: mitään ei tapahdu. Toimii, kun animaatio on päättynyt.
+- **T5. Vapaan draftin jaettu tulos ei sisällä pelin osoitetta.**
+  Toisto: pelaa kausi, paina "Kopioi tulos" (tai "Tee jakokuva"). Odotettu: tekstissä ja kuvassa on pelin osoite, jotta kaveri löytää pelin. Todellinen: ei osoitetta. Haastelinkissä osoite on.
+- **T6. Vastauslinkin ikkuna puhuu haastamisesta, eikä kerro voittajaa.**
+  Toisto: A haastaa B:n (nimi Matti), B pelaa ja lähettää tuloslinkin, A avaa sen. Odotettu: esim. "Matti vastasi: 3–14–2 · Voitit!". Todellinen: "Matti haastoi 3–14–2 … Olet jo pelannut tämän päivän haasteen. Vertailu näkyy haasteen tuloksessa". Voittaja selviää vasta vierittämällä vertailuun.
+- **T7. Nimetön vastaaja näkyy "Kaverina", eikä kahta nimetöntä erota toisistaan.**
+  Toisto: C jättää nimikentän tyhjäksi ja lähettää tuloslinkin A:lle. Todellinen: A:n vertailussa "Kaveri voitti". Nimi on vapaaehtoinen, ja kenttä on helppo ohittaa. Ehdotus: kysy nimeä jakaessa, jos se on tyhjä.
+
+**Epäselvät ja kosmeettiset**
+- **T8. Haastelinkistä tuleva uusi pelaaja saa kolme ikkunaa peräkkäin ennen ensimmäistä valintaa:** esittely, "Pekka haastaa sinut" ja 9-kohtainen ohje (kultasuoni, turnauskunto, kultavire, tähtivire, lepovuoro…). Paljon luettavaa ennen kuin pääsee pelaamaan.
+- **T9. Päivän haaste päivittää Oma ennätys -laatikon.** Haasteen 6–14–2 näkyi omana ennätyksenä. Kysymys: onko tarkoitus, vai pitäisikö ennätyksen tulla vain vapaasta draftista?
+- **T10. Termit eivät ole yhtenäisiä.** Tietokoneen sivupalkissa: "Arviot ovat … näkemyksiä pelaajien huippuvuosista. Kemiabonuksia saa joukkuekavereista…". Muualla puhutaan kultasuonista ja turnauskunnosta (arvio riippuu iästä turnauksessa).
+- **T11. Sumeiden arvioiden selitys on vasta pitkän pelaajalistan lopussa.** Uusi pelaaja näkee sumeat luvut ensin ilman selitystä. (Tarkoituksellinen ratkaisu, ks. commit "Arvioiden selitys pelaajalistan alle"; mainitaan, koska huomio kiinnittyi.)
+
+**Toimi hyvin**
+- Haastelinkin kulku kolmella pelaajalla: oma linkki, vastaukset, kaksi vertailua, saman linkin avaaminen uudestaan ei tuplaa kaveria.
+- Arviot pysyvät piilossa haasteessa. Draft-välilehden tila säilyy, kun käy haasteessa kesken draftin.
+- Arvontatavan vaihto, "Arvo uusi", Kumoa (animaation jälkeen), ottelu kerrallaan, jakokuva, ennätyskortti ja merkit.
+
+**Ei testattu:** oikea puhelin, jakovalikko (navigator.share), viestisovellusten esikatselukuvat, taustalle jääneen välilehden sulkeutuminen oikeassa puhelimessa (T1:n huomautus on päätelmä), uuden version ilmoitus GitHub Pagesissa ja päivän vaihtuminen keskiyöllä.
+
+**Omistajan havainnot oikeasta käytöstä (9.12.2026)**
+- **T12. Haasteen voi pelata uudestaan toisella laitteella.** Omistaja pelasi haasteen iPhonen Safarissa ja jakoi sen LinkedInissä. Kaverin vastauslinkki avautui WhatsAppin työpöytäsovelluksesta Macin Safariin, ja peli tarjosi haastetta pelattavaksi. Syy: tulos on tallessa vain siinä selaimessa, jossa pelattiin. Ilman käyttäjätiliä tätä ei voi estää (luottamus, kuten Wordlessa).
+  Parannusehdotus: vastauslinkkiin myös haastajan oma tulos, jolloin vertailu ja teksti "vastaus haasteeseesi" näkyvät millä tahansa laitteella. Jaettaessa maininta, että tulos tallentuu vain tähän selaimeen.
+- **T13. Voittaja ei ole selvä.** Molemmilla 9–9–2. Omistaja tulkitsi tasapeliksi, kaveri sanoi omistajan voittaneen niukasti (vahvuus 85,8 vs 82,5). Peli ei kerro, millä säännöllä voittaja ratkaistaan, eikä vahvuus vaikuta siihen. "Vahvuus 85,8" luetaan helposti prosentiksi.
+  **Päätös 9.12.2026 (tarkennettu): voittajan sääntö.** Koko peli tähtää MM-kultaan, joten: 1) Parempi MM-sijoitus (kulta, hopea, pronssi, neljäs, puolivälierä, alkusarja). 2) Enemmän voittoja. 3) Parempi joukkueen vahvuus yhden desimaalin tarkkuudella, kuten pelaaja sen näkee (draft on haasteen ainoa päätös, ja vahvuus mittaa sen laatua). 4) Muuten tasapeli (sama kenttä antaa saman kauden). Sääntö näytetään vertailussa, ja ratkaiseva tekijä kerrotaan: esim. "Voitit · ratkaisi: vahvuus".
+  **Idea 9.12.2026: jatkoaika tasapelissä.** Täysi tasapeli (sama MM-sijoitus, voitot ja vahvuus) ratkaistaan "jatkoajalla kuin MM-finaalissa": IIHF:n nykyinen muoto on 3 vs 3 (alkusarjassa 5 min ja voittolaukaukset, kultaottelussa 3 vs 3 kunnes maali syntyy; 4 vs 4 ei ole enää käytössä). Pelaaja valitsee kentästään 3 kenttäpelaajaa viidestä, maalivahti pysyy. Jatkoaika simuloidaan kunnes maali syntyy, siemen päivästä ja molempien valinnoista, joten tulos on sama kummallakin laitteella. Kulku: tasapelin huomaaja valitsee kolmikon ja lähettää jatkoaikalinkin (kolmikko piilossa), kaveri valitsee omansa ja näkee voittajan heti, lähettää tuloksen takaisin. Uusi draft hylättiin: liian raskas ja rikkoo yhden yrityksen periaatteen.
+  Tarkistettava ensin simuloimalla: kuinka usein tasapeli syntyy (sama arvonta kaikille → samat parhaat valinnat → sama kenttä → sama kausi). Toteutus omana tehtävänään T13:n jälkeen.
+  Avoin: Oma ennätys järjestää kaudet yhä voitot ensin.
+  - **Toteutettu 9.12.2026 (T13):** vertailun otsikko on "Voitit", "Hävisit" tai "Tasapeli" ja alla "Ratkaisi: MM-sijoitus / voitot / vahvuus". Taulukon rivit on numeroitu säännön järjestyksessä (1. MM, 2. Kausi, 3. Vahvuus), ja MM-rivi näyttää sijoituksen (alkusarja, puolivälierä, 4. sija, mitali). Vahvuus muodossa "85.8 / 100". Sääntö yhdellä rivillä vertailun alla. Kaverin linkin ikkuna näyttää "Sinä vs. Matti" ja tuloksen heti. Samalla poistuivat T3 ("Voitit Pekka", nimeä ei enää taivuteta) ja T6:n "haastoi"-teksti vastauslinkin ikkunasta. Muutetaanko samaksi? Ehdotus: oma pieni tehtävä.
+
+**Ehdotettu korjausjärjestys:** 1) T13 (pieni, pelaajat kohtaavat sen heti). 2) T1 ja T2 (tilan tallennus selaimeen). 3) T3, T6, T7 ja T12 yhtenä haasteen kulun korjauksena. 4) T5 (osoite jakoon, tukee kasvua). 5) T4. 6) T8–T11 omistajan päätöksen mukaan.
+

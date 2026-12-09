@@ -1,5 +1,5 @@
 <title>Leijonien kultakausi</title>
-<meta name="lkk-version" content="988127b">
+<meta name="lkk-version" content="b16fa40">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -341,6 +341,9 @@ button.opt:hover { background: var(--blue); color: #fff; }
 .vs-head { display: grid; gap: 2px; }
 .vs-head b { font-family: var(--f-display); font-weight: 800; font-size: 24px; line-height: 1.05; text-transform: uppercase; }
 .vs-head span { font-size: 14px; color: var(--muted); }
+.vs-rule { margin: 0; font-size: 13px; color: var(--muted); }
+.vs-verdict { margin: 0; font-size: 16px; } .vs-verdict b { font-family: var(--f-display); font-size: 24px; text-transform: uppercase; margin-right: 6px; }
+.vs-verdict.won b { color: var(--win); } .vs-verdict.lost b { color: var(--red); }
 .vs.won { border-color: var(--win); } .vs.won .vs-head b { color: var(--win); }
 .vs.lost { border-color: var(--red); } .vs.lost .vs-head b { color: var(--red); }
 .vs-tab { width: 100%; border-collapse: collapse; font-size: 14.5px; table-layout: fixed; }
@@ -604,7 +607,7 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
   </aside>
 </main>
 
-<footer class="wrap site-foot">Epävirallinen fanipeli. Ei yhteyttä Suomen Jääkiekkoliittoon, IIHF:ään tai NHL:ään. Pelaajien arviot ovat tekijän näkemyksiä. Kävijämäärä lasketaan GoatCounterilla ilman evästeitä. <span class="ver">Versio 30.11.2026 klo 16.35 · 988127b</span></footer>
+<footer class="wrap site-foot">Epävirallinen fanipeli. Ei yhteyttä Suomen Jääkiekkoliittoon, IIHF:ään tai NHL:ään. Pelaajien arviot ovat tekijän näkemyksiä. Kävijämäärä lasketaan GoatCounterilla ilman evästeitä. <span class="ver">Versio 9.12.2026 klo 10.16 · b16fa40</span></footer>
 <div class="update-bar" id="updateBar" role="status" hidden><span>Pelistä on uusi versio.</span><button class="btn primary" id="updateBtn">Päivitä</button><button class="btn" id="updateLater">Myöhemmin</button></div>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
@@ -1833,7 +1836,22 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
     store.set('lkk-rivals', JSON.stringify(Object.fromEntries(keep.map((k) => [k, m[k]]))));
   }
   // Järjestys kuten omassa ennätyksessä: voitot, sitten mitali, sitten vähemmän varsinaisen ajan tappioita
-  const cmpCards = (a, b) => (a.W - b.W) || ((MEDAL_RANK[a.medal] || 0) - (MEDAL_RANK[b.medal] || 0)) || (b.L - a.L);
+  // Päivän haasteen voittaja (IDEAT 20, T13): 1) MM-sijoitus, 2) voitot, 3) vahvuus yhden desimaalin tarkkuudella, muuten tasapeli.
+  // MM-sijoitus päätellään mitalista ja otteluiden määrästä: 19 = alkusarja, 20 = puolivälierä, 22 ilman mitalia = neljäs.
+  const PLACE_NAME = ['Alkusarja', 'Puolivälierä', '4. sija', 'MM-pronssi', 'MM-hopea', 'MM-kulta'];
+  const placeRank = (c) => c.medal ? 2 + MEDAL_RANK[c.medal] : (c.games || []).length >= 22 ? 2 : (c.games || []).length >= 20 ? 1 : 0;
+  const tenths = (x) => Math.round(x * 10);
+  function judge(a, b) {
+    const d = placeRank(a) - placeRank(b);
+    if (d) return { c: Math.sign(d), why: 'MM-sijoitus' };
+    if (a.W !== b.W) return { c: Math.sign(a.W - b.W), why: 'voitot' };
+    const v = tenths(a.rating) - tenths(b.rating);
+    if (v) return { c: Math.sign(v), why: 'vahvuus' };
+    return { c: 0, why: null };
+  }
+  const RULE_LINE = 'Voittaja ratkeaa: 1) MM-sijoitus, 2) voitot, 3) joukkueen vahvuus. Muuten tasapeli.';
+  const verdictHead = (j) => j.c > 0 ? 'Voitit' : j.c < 0 ? 'Hävisit' : 'Tasapeli';
+  const verdictWhy = (j) => j.why ? `Ratkaisi: ${j.why}.` : 'MM-sijoitus, voitot ja vahvuus samat.';
   const rivalName = (r) => r.name || 'Kaveri';
   // Oma haastelinkki: sama tulos, samat ottelut ja sama kenttä kuin omassa päivän tuloksessa
   const sameCard = (a, b) => !!a && !!b && a.W === b.W && a.L === b.L && a.OTL === b.OTL && (a.games || []).join('') === (b.games || []).join('') &&
@@ -1842,13 +1860,13 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
   const realRivals = (ds) => rivalsFor(ds).filter((r) => !isOwnResult(r));
   const medalTxt = (m) => m ? MEDAL[m][1] : 'Ei mitalia';
   function vsHtml(me, r) {
-    const c = cmpCards(me, r), who = esc(rivalName(r));
-    const head = c > 0 ? `Voitit${r.name ? ' ' + who : ' kaverin'}` : c < 0 ? `${r.name ? who : 'Kaveri'} voitti` : 'Tasapeli';
+    const j = judge(me, r), c = j.c, who = esc(rivalName(r));
+    const head = verdictHead(j);
     const same = ORDER.filter((id) => me.lineup[id] === r.lineup[id]).length;
-    const sub = same === 6 ? 'Täsmälleen sama kenttä.' : same ? `${same}/6 samaa valintaa.` : 'Ei yhtään samaa valintaa.';
+    const sub = `${verdictWhy(j)} ${same === 6 ? 'Täsmälleen sama kenttä.' : same ? `${same}/6 samaa valintaa.` : 'Ei yhtään samaa valintaa.'}`;
     const best = (x) => x > 0 ? ' best' : '';
     const strip = (g) => `<div class="bc-strip">${Array.from({ length: G.SEASON_GAMES }, (_, i) => `<i class="${g[i] || ''}"></i>`).join('')}</div>`;
-    const mr = (MEDAL_RANK[me.medal] || 0) - (MEDAL_RANK[r.medal] || 0);
+    const mr = placeRank(me) - placeRank(r), wr = me.W - r.W, vr = tenths(me.rating) - tenths(r.rating);
     const rows = ORDER.map((id) => {
       const s = me.lineup[id] === r.lineup[id] ? ' class="same"' : '';
       return `<tr><th scope="row">${G.SLOTS.find((x) => x.id === id).short}</th><td${s}>${esc(me.lineup[id])}</td><td${s}>${esc(r.lineup[id])}</td></tr>`;
@@ -1858,13 +1876,14 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
       <table class="vs-tab">
         <thead><tr><th></th><th>Sinä</th><th>${who}</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Kausi</th><td class="num${best(c)}">${me.W}–${me.L}–${me.OTL}</td><td class="num${best(-c)}">${r.W}–${r.L}–${r.OTL}</td></tr>
+          <tr><th scope="row">1. MM</th><td class="${best(mr).trim()}">${PLACE_NAME[placeRank(me)]}</td><td class="${best(-mr).trim()}">${PLACE_NAME[placeRank(r)]}</td></tr>
+          <tr><th scope="row">2. Kausi</th><td class="num${best(wr)}">${me.W}–${me.L}–${me.OTL}</td><td class="num${best(-wr)}">${r.W}–${r.L}–${r.OTL}</td></tr>
+          <tr><th scope="row">3. Vahvuus</th><td class="${best(vr).trim()}">${me.rating.toFixed(1)} / 100</td><td class="${best(-vr).trim()}">${r.rating.toFixed(1)} / 100</td></tr>
           <tr><th scope="row">Ottelut</th><td>${strip(me.games)}</td><td>${strip(r.games)}</td></tr>
-          <tr><th scope="row">MM</th><td class="${best(mr).trim()}">${medalTxt(me.medal)}</td><td class="${best(-mr).trim()}">${medalTxt(r.medal)}</td></tr>
-          <tr><th scope="row">Vahvuus</th><td>${me.rating.toFixed(1)}</td><td>${r.rating.toFixed(1)}</td></tr>
           ${rows}
         </tbody>
       </table>
+      <p class="vs-rule">${RULE_LINE}</p>
     </div>`;
   }
   // Kaverien tulokset: vertailu, jos oma tulos on jo tallessa, muuten pelkkä tulos ilman kenttää
@@ -1936,13 +1955,14 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
     saveRival(r);
     track('haaste-linkki-avattu', 'Haastelinkki avattu');
     const today = todayStr(), who = esc(rivalName(r));
-    const line = `<div class="record bc-rec">${recHtml([r.W, r.L, r.OTL])}</div><p><b>${medalTxt(r.medal)}</b> · vahvuus ${r.rating.toFixed(1)}</p>`;
+    const line = `<div class="label">${who}</div><div class="record bc-rec">${recHtml([r.W, r.L, r.OTL])}</div><p><b>${PLACE_NAME[placeRank(r)]}</b> · vahvuus ${r.rating.toFixed(1)} / 100</p>`;
+    const verdictBox = (me) => { const j = judge(me, r); return `<p class="vs-verdict ${j.c > 0 ? 'won' : j.c < 0 ? 'lost' : ''}"><b>${verdictHead(j)}</b> ${verdictWhy(j)}</p>`; };
     if (r.ds === today) {
       if (S.daily !== today) switchTab('daily');
       else if (S.phase === 'dailyDone' && !dailyResult(today)) startDaily();
       else render();
       if (dailyResult(today)) {
-        showModal(`<div class="label">Päivän haaste ${dayLabel(today)}</div><h2 id="modalTitle">${who} <span class="gold">haastoi</span></h2>${line}<p>Olet jo pelannut tämän päivän haasteen. Vertailu näkyy haasteen tuloksessa, ja sieltä voit lähettää tuloksesi takaisin.</p>`,
+        showModal(`<div class="label">Päivän haaste ${dayLabel(today)}</div><h2 id="modalTitle">Sinä vs. <span class="gold">${who}</span></h2>${verdictBox(dailyResult(today).card)}${line}<p>Koko vertailu näkyy haasteen tuloksessa, ja sieltä voit lähettää tuloksesi takaisin.</p>`,
           'Katso vertailu', () => { const v = document.querySelector('.vs'); v && v.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
       } else {
         showModal(`<div class="label">Päivän haaste ${dayLabel(today)}</div><h2 id="modalTitle">${who} <span class="gold">haastaa sinut</span></h2>${line}<p>Pelaa sama haaste: samat turnaukset ja samat vastustajat. Kaverin kenttä paljastuu, kun olet pelannut kautesi. Yksi yritys päivässä. Lopuksi voit lähettää tuloksesi takaisin.</p>`,
@@ -1951,7 +1971,7 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
       return;
     }
     const mine = dailyResult(r.ds);
-    showModal(`<div class="label">Päivän haaste ${dayLabel(r.ds)}</div><h2 id="modalTitle">${who} <span class="gold">haastoi</span></h2>
+    showModal(`<div class="label">Päivän haaste ${dayLabel(r.ds)}</div><h2 id="modalTitle">${mine ? 'Sinä vs. ' : ''}<span class="gold">${who}</span>${mine ? '' : ' haastoi'}</h2>
       ${mine ? vsHtml(mine.card, r) : `${line}<p>Tämä haaste oli ${dayLabel(r.ds)}, joten sitä ei voi enää pelata. Tämän päivän haaste on auki kaikille.</p>`}`,
       mine ? 'Sulje' : 'Pelaa tämän päivän haaste', mine ? null : () => switchTab('daily'));
   }
