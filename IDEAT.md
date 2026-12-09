@@ -412,5 +412,11 @@ Pelattu Playwrightilla puhelimen (390 px) ja tietokoneen (1100 px) leveydellä: 
 
 **Ei testattu:** oikea puhelin, jakovalikko (navigator.share), viestisovellusten esikatselukuvat, taustalle jääneen välilehden sulkeutuminen oikeassa puhelimessa (T1:n huomautus on päätelmä), uuden version ilmoitus GitHub Pagesissa ja päivän vaihtuminen keskiyöllä.
 
-**Ehdotettu korjausjärjestys:** 1) T1 ja T2 (tilan tallennus selaimeen). 2) T3, T6, T7 yhtenä haasteen tekstikorjauksena. 3) T5 (osoite jakoon, tukee kasvua). 4) T4. 5) T8–T11 omistajan päätöksen mukaan.
+**Omistajan havainnot oikeasta käytöstä (9.12.2026)**
+- **T12. Haasteen voi pelata uudestaan toisella laitteella.** Omistaja pelasi haasteen iPhonen Safarissa ja jakoi sen LinkedInissä. Kaverin vastauslinkki avautui WhatsAppin työpöytäsovelluksesta Macin Safariin, ja peli tarjosi haastetta pelattavaksi. Syy: tulos on tallessa vain siinä selaimessa, jossa pelattiin. Ilman käyttäjätiliä tätä ei voi estää (luottamus, kuten Wordlessa).
+  Parannusehdotus: vastauslinkkiin myös haastajan oma tulos, jolloin vertailu ja teksti "vastaus haasteeseesi" näkyvät millä tahansa laitteella. Jaettaessa maininta, että tulos tallentuu vain tähän selaimeen.
+- **T13. Voittaja ei ole selvä.** Molemmilla 9–9–2. Omistaja tulkitsi tasapeliksi, kaveri sanoi omistajan voittaneen niukasti (vahvuus 85,8 vs 82,5). Peli ei kerro, millä säännöllä voittaja ratkaistaan, eikä vahvuus vaikuta siihen. "Vahvuus 85,8" luetaan helposti prosentiksi.
+  **Päätös 9.12.2026: voittajan sääntö.** 1) Enemmän voittoja. 2) Parempi MM-sijoitus (kulta, hopea, pronssi, neljäs, puolivälierä, alkusarja; nyt vertaillaan vain mitaleja). 3) Vähemmän varsinaisen peliajan tappioita. 4) Muuten tasapeli. Vahvuus ei ratkaise, koska se on ennuste eikä tulos. Sääntö näytetään vertailussa, ja ratkaiseva tekijä kerrotaan: esim. "Voitit · ratkaisi: MM-sijoitus".
+
+**Ehdotettu korjausjärjestys:** 1) T13 (pieni, pelaajat kohtaavat sen heti). 2) T1 ja T2 (tilan tallennus selaimeen). 3) T3, T6, T7 ja T12 yhtenä haasteen kulun korjauksena. 4) T5 (osoite jakoon, tukee kasvua). 5) T4. 6) T8–T11 omistajan päätöksen mukaan.
 
