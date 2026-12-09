@@ -374,3 +374,43 @@ Mitä tutkitaan jokaisesta: ydinsilmukka, päivän haaste ja jakaminen, ansainta
   - Pelin sisällä "Suomi" ja "Suomen maajoukkue" ovat turvallisia kuvaavia ilmauksia.
   - Kaksi vaihtoehtoa: lisenssi tai yhteistyö Jääkiekkoliiton kanssa (toisi myös näkyvyyttä) tai oma nimi.
   - Selainversio (GitHub Pages, ilmainen fanipeli) on pienempi riski kuin kaupallinen sovellus, mutta nimi kannattaa vaihtaa jo ennen kuin peli kasvaa.
+
+## 20. Testikierros 9.12.2026 (Claude, työtilaus: vain havainnot, ei korjauksia)
+Pelattu Playwrightilla puhelimen (390 px) ja tietokoneen (1100 px) leveydellä: uusi pelaaja esittelyineen, vapaa draft molemmilla arvontatavoilla, "Arvo uusi", Kumoa, välilehtien vaihto kesken draftin, kausi ottelu kerrallaan ja kerralla, jakokuva, Kopioi tulos, ennätyskortti, merkit sekä Päivän haaste kolmella pelaajalla (A haastaa B:n ja C:n, molemmat vastaavat). Konsolivirheitä ei ollut.
+
+**Vakavat**
+- **T1. Pelin tila katoaa, kun sivu ladataan uudelleen (vapaa draft).**
+  Toisto: 1) Aloita vapaa draft ja valitse 3 pelaajaa, tai pelaa "Pelaa ottelu kerrallaan" -kaudesta 4 ottelua. 2) Lataa sivu uudelleen.
+  Odotettu: peli jatkuu samasta kohdasta. Todellinen: uusi draft kierrokselta 1, kenttä ja kesken oleva kausi menetetään.
+  Huom: puhelimella sama tapahtuu todennäköisesti myös, kun selain sulkee taustalle jääneen välilehden (esim. käyttäjä käy WhatsAppissa). Tila on vain muistissa; start() saa tallennetun tilan vain artefaktiversiossa.
+- **T2. Päivän haaste ottelu kerrallaan: uudelleenlataus paljastaa lopputuloksen ja vie väärälle välilehdelle.**
+  Toisto: 1) Pelaa haasteen draft. 2) Valitse "Pelaa ottelu kerrallaan" ja pelaa 1–2 ottelua. 3) Lataa sivu uudelleen.
+  Odotettu: haaste jatkuu samasta ottelusta. Todellinen: avautuu Draft-välilehti. Päivän haaste -välilehdellä näkyy heti koko kauden tulos ja vertailu kaveriin. Tulos ei katoa (tallentuu kauden alussa), mutta jännitys menee.
+
+**Häiritsevät**
+- **T3. Kielioppi: "Voitit Pekka".**
+  Toisto: avaa kaverin haastelinkki (nimi Pekka), pelaa haaste paremmalla tuloksella. Odotettu: "Voitit Pekan" tai taivutukseton muoto, esim. "Voitit! Pekka jäi taakse". Todellinen: "Voitit Pekka", "Voitit Matti".
+- **T4. Kumoa ei toimi arvonta-animaation aikana, vaikka painike näyttää aktiiviselta.**
+  Toisto: valitse pelaaja ja paina heti (alle 2,5 s) "↶ Kumoa". Odotettu: valinta kumoutuu, tai painike on himmennetty animaation ajan. Todellinen: mitään ei tapahdu. Toimii, kun animaatio on päättynyt.
+- **T5. Vapaan draftin jaettu tulos ei sisällä pelin osoitetta.**
+  Toisto: pelaa kausi, paina "Kopioi tulos" (tai "Tee jakokuva"). Odotettu: tekstissä ja kuvassa on pelin osoite, jotta kaveri löytää pelin. Todellinen: ei osoitetta. Haastelinkissä osoite on.
+- **T6. Vastauslinkin ikkuna puhuu haastamisesta, eikä kerro voittajaa.**
+  Toisto: A haastaa B:n (nimi Matti), B pelaa ja lähettää tuloslinkin, A avaa sen. Odotettu: esim. "Matti vastasi: 3–14–2 · Voitit!". Todellinen: "Matti haastoi 3–14–2 … Olet jo pelannut tämän päivän haasteen. Vertailu näkyy haasteen tuloksessa". Voittaja selviää vasta vierittämällä vertailuun.
+- **T7. Nimetön vastaaja näkyy "Kaverina", eikä kahta nimetöntä erota toisistaan.**
+  Toisto: C jättää nimikentän tyhjäksi ja lähettää tuloslinkin A:lle. Todellinen: A:n vertailussa "Kaveri voitti". Nimi on vapaaehtoinen, ja kenttä on helppo ohittaa. Ehdotus: kysy nimeä jakaessa, jos se on tyhjä.
+
+**Epäselvät ja kosmeettiset**
+- **T8. Haastelinkistä tuleva uusi pelaaja saa kolme ikkunaa peräkkäin ennen ensimmäistä valintaa:** esittely, "Pekka haastaa sinut" ja 9-kohtainen ohje (kultasuoni, turnauskunto, kultavire, tähtivire, lepovuoro…). Paljon luettavaa ennen kuin pääsee pelaamaan.
+- **T9. Päivän haaste päivittää Oma ennätys -laatikon.** Haasteen 6–14–2 näkyi omana ennätyksenä. Kysymys: onko tarkoitus, vai pitäisikö ennätyksen tulla vain vapaasta draftista?
+- **T10. Termit eivät ole yhtenäisiä.** Tietokoneen sivupalkissa: "Arviot ovat … näkemyksiä pelaajien huippuvuosista. Kemiabonuksia saa joukkuekavereista…". Muualla puhutaan kultasuonista ja turnauskunnosta (arvio riippuu iästä turnauksessa).
+- **T11. Sumeiden arvioiden selitys on vasta pitkän pelaajalistan lopussa.** Uusi pelaaja näkee sumeat luvut ensin ilman selitystä. (Tarkoituksellinen ratkaisu, ks. commit "Arvioiden selitys pelaajalistan alle"; mainitaan, koska huomio kiinnittyi.)
+
+**Toimi hyvin**
+- Haastelinkin kulku kolmella pelaajalla: oma linkki, vastaukset, kaksi vertailua, saman linkin avaaminen uudestaan ei tuplaa kaveria.
+- Arviot pysyvät piilossa haasteessa. Draft-välilehden tila säilyy, kun käy haasteessa kesken draftin.
+- Arvontatavan vaihto, "Arvo uusi", Kumoa (animaation jälkeen), ottelu kerrallaan, jakokuva, ennätyskortti ja merkit.
+
+**Ei testattu:** oikea puhelin, jakovalikko (navigator.share), viestisovellusten esikatselukuvat, taustalle jääneen välilehden sulkeutuminen oikeassa puhelimessa (T1:n huomautus on päätelmä), uuden version ilmoitus GitHub Pagesissa ja päivän vaihtuminen keskiyöllä.
+
+**Ehdotettu korjausjärjestys:** 1) T1 ja T2 (tilan tallennus selaimeen). 2) T3, T6, T7 yhtenä haasteen tekstikorjauksena. 3) T5 (osoite jakoon, tukee kasvua). 4) T4. 5) T8–T11 omistajan päätöksen mukaan.
+
