@@ -967,7 +967,51 @@
   ];
   const checkGoals = (ctx) => GOALS.filter((x) => x.check(ctx)).map((x) => x.id);
 
-  const api = { GOALS, GOAL_GROUPS, GOAL_POINTS, checkGoals, EHT_TEAMS, ERAS, PLAYERS, TOURNAMENTS, SLOTS, POS_LABEL, SYNERGIES, OPPONENTS, STAGES, SEASON_GAMES, CONFIG, CHEM_CAP, BORN, STANDOUT, inTournament, fitPenalty, seasonStats, pickDepth, forecast, seededRng, rollOppForm, gameOutlook, CONTENDERS, FINAL_EDGE, GOLD_FORM, STAR_FORM, vsForecast, resultRank, evaluateTeam, simulateSeason, verdict, winProb, shuffle };
+  // Jatkoaika (IDEAT 20): Päivän haasteen täysi tasapeli ratkaistaan 3 vs 3 -jatkoajalla kuin MM-finaalissa,
+  // kunnes maali syntyy. Joukkue = kolme kenttäpelaajaa + maalivahti, arviot pelaajien huippuarvioista (r).
+  // Tasapainoinen kolmikko (vähintään yksi hyökkääjä ja yksi puolustaja) saa pienen edun.
+  // Jos kolmikot ja maalivahdit ovat täsmälleen samat, ratkaistaan suoraan voittolaukauksilla.
+  // a ja b: { trio: [{ n, r, pos }], goalie: { n, r } }. Palauttaa { winner: 'a'|'b', how: 'ot'|'so', ... }.
+  const OT_RATE = 0.17, OT_SCALE = 3, OT_BALANCE = 1;
+  function otPower(t) {
+    const avg = t.trio.reduce((s, p) => s + p.r, 0) / t.trio.length;
+    const hasD = t.trio.some((p) => p.pos === 'D'), hasF = t.trio.some((p) => p.pos !== 'D');
+    return avg + (hasD && hasF ? OT_BALANCE : 0);
+  }
+  function shootout(rng, a, b) {
+    const sa = a.trio.slice().sort((x, y) => y.r - x.r), sb = b.trio.slice().sort((x, y) => y.r - x.r);
+    let ga = 0, gb = 0;
+    const shots = [];
+    for (let i = 0; i < 40; i++) {
+      const pa = sa[i % 3], pb = sb[i % 3];
+      const ha = rng() < 0.33, hb = rng() < 0.33;
+      ga += ha; gb += hb;
+      shots.push([pa.n, ha], [pb.n, hb]);
+      const done = i >= 2 ? ga !== gb : Math.abs(ga - gb) > 3 - (i + 1);
+      if (done) {
+        const winner = ga > gb ? 'a' : 'b';
+        return { winner, how: 'so', so: [ga, gb], scorer: winner === 'a' ? pa.n : pb.n, rounds: i + 1 };
+      }
+    }
+    return { winner: rng() < 0.5 ? 'a' : 'b', how: 'so', so: [ga + 1, gb], scorer: sa[0].n, rounds: 40 };
+  }
+  function simulateOvertime(rng, a, b) {
+    const same = (x, y) => x.goalie.n === y.goalie.n && x.trio.map((p) => p.n).sort().join('|') === y.trio.map((p) => p.n).sort().join('|');
+    if (same(a, b)) return shootout(rng, a, b);
+    const diff = otPower(a) - otPower(b) + 0.5 * (a.goalie.r - b.goalie.r);
+    const share = 1 / (1 + Math.exp(-diff / OT_SCALE));
+    for (let m = 0; m < 200; m++) {
+      if (rng() >= OT_RATE) continue;
+      const winner = rng() < share ? 'a' : 'b';
+      const t = winner === 'a' ? a : b;
+      // Maalintekijä: hyökkääjät useammin kuin puolustajat, parempi useammin kuin heikompi
+      const scorer = pickWeighted(rng, t.trio.map((p) => ({ p, w: (p.pos === 'D' ? 1 : 2) * Math.exp((p.r - 85) / 8) })));
+      return { winner, how: 'ot', min: m, sec: Math.floor(rng() * 60), scorer: scorer.n, share };
+    }
+    return shootout(rng, a, b);
+  }
+
+  const api = { simulateOvertime, otPower, GOALS, GOAL_GROUPS, GOAL_POINTS, checkGoals, EHT_TEAMS, ERAS, PLAYERS, TOURNAMENTS, SLOTS, POS_LABEL, SYNERGIES, OPPONENTS, STAGES, SEASON_GAMES, CONFIG, CHEM_CAP, BORN, STANDOUT, inTournament, fitPenalty, seasonStats, pickDepth, forecast, seededRng, rollOppForm, gameOutlook, CONTENDERS, FINAL_EDGE, GOLD_FORM, STAR_FORM, vsForecast, resultRank, evaluateTeam, simulateSeason, verdict, winProb, shuffle };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Leijonat = api;
 })(this);

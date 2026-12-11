@@ -357,6 +357,15 @@ button.opt:hover { background: var(--blue); color: #fff; }
 .vs-tab .bc-strip i { height: 10px; }
 .vs-tab .bc-strip { gap: 2px; }
 .vs-hidden { color: var(--muted); font-size: 14px; margin: 0; }
+.ot-box { border: 1.5px dashed var(--gold); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; }
+.ot-box p { margin: 0; }
+.ot-trios, .ot-note { font-size: 13px; color: var(--muted); }
+.ot-pick { display: grid; gap: 6px; margin: 10px 0; }
+.ot-pl, .ot-g { display: flex; gap: 10px; align-items: center; text-align: left; font: inherit; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); }
+.ot-pl { cursor: pointer; }
+.ot-pl span, .ot-g span { font-family: var(--f-display); color: var(--gold); min-width: 26px; }
+.ot-pl[aria-pressed="true"] { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 16%, var(--panel)); font-weight: 600; }
+.ot-g { color: var(--muted); border-style: dashed; }
 .chal { border: 1.5px dashed var(--blue); border-radius: 12px; padding: 12px 14px; display: grid; gap: 8px; }
 .chal p { margin: 0; font-size: 14px; color: var(--muted); }
 .chal-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -902,18 +911,231 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
     if (v) return { c: Math.sign(v), why: 'vahvuus' };
     return { c: 0, why: null };
   }
-  const RULE_LINE = 'Voittaja ratkeaa: 1) MM-sijoitus, 2) voitot, 3) joukkueen vahvuus. Muuten tasapeli.';
+  const RULE_LINE = 'Voittaja ratkeaa: 1) MM-sijoitus, 2) voitot, 3) joukkueen vahvuus. Täysi tasapeli ratkaistaan jatkoajalla 3 vs 3.';
   const verdictHead = (j) => j.c > 0 ? 'Voitit' : j.c < 0 ? 'Hävisit' : 'Tasapeli';
   const verdictWhy = (j) => j.why ? `Ratkaisi: ${j.why}.` : 'MM-sijoitus, voitot ja vahvuus samat.';
   const rivalName = (r) => r.name || 'Kaveri';
   // Oma haastelinkki: sama tulos, samat ottelut ja sama kenttä kuin omassa päivän tuloksessa
   const sameCard = (a, b) => !!a && !!b && a.W === b.W && a.L === b.L && a.OTL === b.OTL && (a.games || []).join('') === (b.games || []).join('') &&
     ORDER.every((id) => playerCode(a.lineup[id] || '') === playerCode(b.lineup[id] || ''));
-  const isOwnResult = (r) => { const mine = dailyResult(r.ds); return !!mine && sameCard(mine.card, r); };
+  // Sama kenttä antaa saman kauden, joten kaverin tulos voi olla täsmälleen sama kuin oma. Oma linkki tunnistetaan
+  // siksi myös nimestä: nimet, joilla tämän päivän tulos on jaettu (sent), tai nykyinen nimimerkki.
+  const isOwnResult = (r) => {
+    const mine = dailyResult(r.ds);
+    if (!mine || !sameCard(mine.card, r)) return false;
+    const sent = mine.sent || [store.get('lkk-nick') || ''];
+    return sent.includes(r.name || '');
+  };
+  function rememberSent(ds, name) {
+    const m = dailyStore();
+    if (!m[ds]) return;
+    const sent = m[ds].sent || [];
+    if (!sent.includes(name)) m[ds].sent = [...sent, name];
+    store.set('lkk-daily', JSON.stringify(m));
+  }
   const realRivals = (ds) => rivalsFor(ds).filter((r) => !isOwnResult(r));
   const medalTxt = (m) => m ? MEDAL[m][1] : 'Ei mitalia';
+  // Jatkoaika (IDEAT 20): täysi tasapeli ratkaistaan 3 vs 3 -jatkoajalla. Kumpikin valitsee kentästään kolme
+  // kenttäpelaajaa. Haastaja (rooli a) lukitsee kolmikkonsa ja lähettää #j=-linkin, jossa kolmikko on piilotettuna.
+  // Vastaaja (rooli b) valitsee omansa ja näkee tuloksen heti, ja lähettää oman #j=-linkkinsä takaisin.
+  // Tulos lasketaan siemenestä päivä + molemmat kolmikot, ja joukkue a on aina haastaja, joten tulos on sama
+  // kummallakin laitteella. Tallessa lkk-ot: päivä → kaverin tunniste → { role, mine, theirs, lineup, result }.
+  const OT_SK = ['LW', 'C', 'RW', 'D1', 'D2'];
+  const PLAYER_BY_NAME = new Map(G.PLAYERS.map((pl) => [pl.n, pl]));
+  function otStore() {
+    try { const m = JSON.parse(store.get('lkk-ot')); return m && typeof m === 'object' ? m : {}; } catch (e) { return {}; }
+  }
+  function otSet(ds, key, e) {
+    const m = otStore();
+    m[ds] = { ...(m[ds] || {}), [key]: e };
+    const keep = Object.keys(m).sort().slice(-14);
+    store.set('lkk-ot', JSON.stringify(Object.fromEntries(keep.map((k) => [k, m[k]]))));
+  }
+  // Kaveri tunnistetaan nimestä, tuloksesta ja kentästä. Jos nimi on vaihtunut, kelpaa ainoa osuma ilman nimeä.
+  function otFind(ds, r, role) {
+    const day = otStore()[ds] || {}, key = rivalKey(r);
+    if (day[key]) return { key, e: day[key] };
+    const bare = (x) => [x.W, x.L, x.OTL, ORDER.map((id) => x.lineup[id]).join('|')].join('/');
+    const hits = Object.entries(day).filter(([k, e]) => e.role === role && e.rival && bare(e.rival) === bare(r));
+    return hits.length === 1 ? { key: hits[0][0], e: hits[0][1], moved: key } : { key, e: null };
+  }
+  const trioMask = (trio) => OT_SK.reduce((m, id, i) => m | (trio.includes(id) ? 1 << i : 0), 0);
+  const maskTrio = (m) => OT_SK.filter((id, i) => m & (1 << i));
+  const otSalt = (ds, c) => hashStr('lkk-jatko-' + ds + ORDER.map((id) => playerCode(c.lineup[id])).join('')) & 31;
+  function otUrl(ds, card, name, role, trio) {
+    return challengeUrl(ds, card, name).replace('#h=', '#j=') + '.' + role + (trioMask(trio) ^ otSalt(ds, card)).toString(36);
+  }
+  function parseOt(str) {
+    const p = str.split('.');
+    if (p.length !== 7 || !/^[ab][0-9a-v]$/.test(p[6])) return null;
+    const r = parseShort(p.slice(0, 6).join('.'));
+    if (!r) return null;
+    const trio = maskTrio(parseInt(p[6][1], 36) ^ otSalt(r.ds, r));
+    return trio.length === 3 ? { r, role: p[6][0], trio } : null;
+  }
+  const otTeam = (card, trio) => ({
+    trio: OT_SK.filter((id) => trio.includes(id)).map((id) => ({ n: card.lineup[id], r: (PLAYER_BY_NAME.get(card.lineup[id]) || { r: 80 }).r, pos: id[0] === 'D' ? 'D' : 'F' })),
+    goalie: { n: card.lineup.G, r: (PLAYER_BY_NAME.get(card.lineup.G) || { r: 80 }).r },
+  });
+  function otResolve(ds, e) {
+    const mine = dailyResult(ds).card, other = e.rival;
+    const a = e.role === 'a' ? otTeam(mine, e.mine) : otTeam(other, e.theirs);
+    const b = e.role === 'a' ? otTeam(other, e.theirs) : otTeam(mine, e.mine);
+    const seed = hashStr(`lkk-jatko-${ds}-` + [a, b].map((t) => t.goalie.n + ':' + t.trio.map((x) => x.n).join(',')).join('|'));
+    e.result = G.simulateOvertime(G.seededRng(seed), a, b);
+    track('jatkoaika-ratkesi', 'Jatkoaika ratkesi');
+  }
+  const otWon = (e) => (e.result.winner === 'a') === (e.role === 'a');
+  // Tuomio jatkoaika mukaan lukien: tasapeli muuttuu voitoksi tai tappioksi, kun jatkoaika on ratkennut
+  function judgeOt(me, r) {
+    const j = judge(me, r);
+    if (j.c !== 0) return j;
+    const f = otFind(r.ds, r, 'a').e;
+    if (!f || !f.result) return j;
+    return { c: otWon(f) ? 1 : -1, why: f.result.how === 'so' ? 'jatkoajan voittolaukaukset' : 'jatkoaika' };
+  }
+  const trioNames = (card, trio) => OT_SK.filter((id) => trio.includes(id)).map((id) => esc(card.lineup[id])).join(', ');
+  function otResultHtml(ds, e, who) {
+    const res = e.result, won = otWon(e), mine = dailyResult(ds).card;
+    const so = res.so ? (e.role === 'a' ? res.so : [res.so[1], res.so[0]]) : null;
+    const by = `${esc(res.scorer)} (${won ? 'sinä' : who})`;
+    const how = res.how === 'ot'
+      ? `Ratkaisija: ${by}, aika ${res.min}.${pad2(res.sec)}.`
+      : `Samat kolmikot, joten ratkaisivat voittolaukaukset ${so[0]}–${so[1]}. Ratkaisija: ${by}.`;
+    return `<p class="vs-verdict ${won ? 'won' : 'lost'}"><b>${won ? 'Voitit' : 'Hävisit'}</b> jatkoajalla. ${how}</p>
+      <p class="ot-trios">Kolmikkosi: ${trioNames(mine, e.mine)}<br>${who}: ${trioNames(e.rival, e.theirs)}</p>`;
+  }
+  function otBoxHtml(r) {
+    const ds = r.ds, who = esc(rivalName(r)), e = otFind(ds, r, 'a').e;
+    const data = `data-ds="${ds}" data-k="${encodeURIComponent(rivalKey(r))}"`;
+    const tail = `<span class="copied" hidden>Kopioitu</span><textarea class="share ot-ta" rows="3" hidden readonly></textarea>`;
+    const canShare = !!navigator.share && matchMedia('(pointer: coarse)').matches;
+    let body;
+    if (e && e.result) {
+      body = otResultHtml(ds, e, who) + (e.role === 'b'
+        ? `<div class="chal-row"><button class="btn primary" data-ot="send" ${data}>${canShare ? 'Lähetä tulos' : 'Kopioi tuloslinkki'}</button>${tail}</div><p class="ot-note">Lähetä tulos kaverille, niin hänkin näkee jatkoajan ratkaisun.</p>` : '');
+    } else if (e && e.role === 'a' && e.mine) {
+      body = `<p>Kolmikkosi on lukittu: ${trioNames(dailyResult(ds).card, e.mine)}. Lähetä jatkoaikalinkki kaverillesi ${who}. Hän valitsee oman kolmikkonsa ja näkee voittajan heti. Kun hän lähettää tuloksen takaisin, näet sen täällä.</p>
+        <div class="chal-row"><button class="btn primary" data-ot="send" ${data}>${canShare ? 'Lähetä jatkoaikalinkki' : 'Kopioi jatkoaikalinkki'}</button>${tail}</div>`;
+    } else if (e && e.role === 'b') {
+      body = `<p>${who} haastoi sinut jatkoaikaan ja on jo valinnut kolmikkonsa. Valitse omasi, niin näet heti, kumpi voitti.</p>
+        <div class="chal-row"><button class="btn primary" data-ot="pick" ${data}>Valitse kolmikko</button></div>`;
+    } else {
+      body = `<p>Tasapeli ratkaistaan kuin MM-finaalissa: 3 vs 3, kunnes maali syntyy. Valitse kentästäsi kolmikko ja lähetä jatkoaikalinkki kaverillesi ${who}.</p>
+        <div class="chal-row"><button class="btn primary" data-ot="start" ${data}>Valitse kolmikko</button></div>`;
+    }
+    return `<div class="ot-box"><span class="label">Jatkoaika · 3 vs 3</span>${body}</div>`;
+  }
+  // Kolmikon valinta: viisi kenttäpelaajaa, kolme valitaan. Maalivahti pysyy. Valintaa ei voi muuttaa.
+  function showOtPick(ds, who, onDone) {
+    const card = dailyResult(ds).card;
+    let sel = [], locked = null;
+    const btns = OT_SK.map((id) => `<button class="ot-pl" data-id="${id}" aria-pressed="false"><span>${G.SLOTS.find((x) => x.id === id).short}</span>${esc(card.lineup[id])}</button>`).join('');
+    showModal(`<div class="label">Jatkoaika · sinä vs. ${esc(who)}</div><h2 id="modalTitle">Valitse <span class="gold">kolmikko</span></h2>
+      <p>Tasapeli ratkaistaan kuin MM-finaalissa: 3 vs 3, kunnes maali syntyy. Maalivahti pysyy. Tasapainoinen kolmikko (vähintään yksi hyökkääjä ja yksi puolustaja) saa pienen edun.</p>
+      <div class="ot-pick">${btns}<div class="ot-g"><span>MV</span>${esc(card.lineup.G)} pysyy maalilla</div></div>
+      <p class="ot-note">Kaverisi ei näe valintaasi. Valintaa ei voi muuttaa lukitsemisen jälkeen.</p>`,
+      'Peruuta', () => { if (locked) onDone(locked); }, `<button class="btn primary" id="otLock" disabled>Lukitse kolmikko (0/3)</button>`);
+    $('#modalOk').classList.remove('primary');
+    const lock = $('#otLock');
+    document.querySelectorAll('.ot-pl').forEach((b) => b.onclick = () => {
+      const id = b.dataset.id;
+      if (sel.includes(id)) sel = sel.filter((x) => x !== id);
+      else if (sel.length < 3) sel.push(id);
+      document.querySelectorAll('.ot-pl').forEach((x) => x.setAttribute('aria-pressed', sel.includes(x.dataset.id)));
+      lock.disabled = sel.length !== 3;
+      lock.textContent = `Lukitse kolmikko (${sel.length}/3)`;
+    });
+    lock.onclick = () => { locked = OT_SK.filter((id) => sel.includes(id)); $('#modalOk').click(); };
+  }
+  function shareOrCopy(text, url, okEl, taEl) {
+    const all = text + '\n' + url;
+    const fallback = () => { taEl.value = all; taEl.hidden = false; taEl.select(); };
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+      navigator.share({ text: all }).catch((e) => { if (e && e.name !== 'AbortError') fallback(); });
+      return;
+    }
+    try { navigator.clipboard.writeText(all).then(() => { okEl.hidden = false; }, fallback); } catch (e) { fallback(); }
+  }
+  function otShare(ds, e, btn) {
+    const mine = dailyResult(ds).card, name = store.get('lkk-nick') || '';
+    const trio = e.mine;
+    rememberSent(ds, name);
+    const text = e.result
+      ? `Leijonien kultakausi · Päivän haaste ${dayLabel(ds)}: jatkoaika ratkesi! Avaa linkki, niin näet kumpi voitti.`
+      : `Leijonien kultakausi · Päivän haaste ${dayLabel(ds)}: tasapeli! Ratkaistaan jatkoajalla 3 vs 3. Valitse kolmikkosi linkistä.`;
+    track('jatkoaika-linkki-jaettu', 'Jatkoaikalinkki jaettu');
+    const row = btn.closest('.chal-row');
+    shareOrCopy(text, otUrl(ds, mine, name, e.role, trio), row.querySelector('.copied'), row.querySelector('.ot-ta'));
+  }
+  // Päivitä vertailu paikallaan (tulossivulla tai ikkunassa)
+  function refreshVs(el, r) {
+    const v = el.closest('.vs'), mine = dailyResult(r.ds);
+    if (v && mine) v.outerHTML = vsHtml(mine.card, r);
+    saveState();
+  }
+  document.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-ot]');
+    if (!b) return;
+    const ds = b.dataset.ds, key = decodeURIComponent(b.dataset.k);
+    const r = rivalsFor(ds).find((x) => rivalKey(x) === key);
+    if (!r || !dailyResult(ds)) return;
+    const f = otFind(ds, r, 'a');
+    if (b.dataset.ot === 'send' && f.e) { otShare(ds, f.e, b); return; }
+    showOtPick(ds, rivalName(r), (trio) => {
+      const e = f.e && f.e.role === 'b' ? f.e : { role: 'a', rival: r };
+      e.mine = trio;
+      if (e.role === 'b') otResolve(ds, e);
+      otSet(ds, f.key, e);
+      refreshVs(b, r);
+      if (e.role === 'b') showOtResult(ds, e, r);
+    });
+  });
+  function showOtResult(ds, e, r) {
+    const who = esc(rivalName(r));
+    const reply = e.role === 'b';
+    const canShare = !!navigator.share && matchMedia('(pointer: coarse)').matches;
+    showModal(`<div class="label">Päivän haaste ${dayLabel(ds)} · jatkoaika</div><h2 id="modalTitle">Sinä vs. <span class="gold">${who}</span></h2>
+      ${otResultHtml(ds, e, who)}
+      ${reply ? `<p>Lähetä tulos kaverillesi, niin hänkin näkee jatkoajan ratkaisun.</p><div class="chal-row"><span class="copied" hidden>Kopioitu</span><textarea class="share ot-ta" rows="3" hidden readonly></textarea></div>` : ''}`,
+      'Sulje', null, reply ? `<button class="btn" id="otSend">${canShare ? 'Lähetä tulos' : 'Kopioi tuloslinkki'}</button>` : '');
+    if (reply) $('#otSend').onclick = () => otShare(ds, e, $('#modalCard .chal-row .copied'));
+  }
+  // Avattu #j=-linkki. Palauttaa true, jos jatkoaika hoidettiin (muuten näytetään tavallinen haasteikkuna).
+  function openOtLink(r, role, trio) {
+    const ds = r.ds, today = todayStr(), mine = dailyResult(ds);
+    const show = () => { if (ds === today) { if (S.daily !== today) switchTab('daily'); else render(); } };
+    if (role === 'a') {
+      const f = otFind(ds, r, 'b');
+      if (f.e && f.e.result) { show(); showOtResult(ds, f.e, r); return true; }
+      const e = f.e && f.e.role === 'b' ? f.e : { role: 'b', rival: r };
+      e.theirs = trio;
+      otSet(ds, f.key, e);
+      if (!mine || judge(mine.card, r).c !== 0) return false;
+      show();
+      showOtPick(ds, rivalName(r), (t) => {
+        e.mine = t; otResolve(ds, e); otSet(ds, f.key, e);
+        if (S.daily === ds) render();
+        showOtResult(ds, e, r);
+      });
+      return true;
+    }
+    const f = otFind(ds, r, 'a');
+    if (f.e && f.e.role === 'a' && f.e.mine) {
+      if (!f.e.result) { f.e.theirs = trio; otResolve(ds, f.e); }
+      otSet(ds, f.key, f.e);
+      if (f.moved) otSet(ds, f.moved, f.e);
+      show();
+      showOtResult(ds, f.e, r);
+      return true;
+    }
+    show();
+    showModal(`<div class="label">Päivän haaste ${dayLabel(ds)} · jatkoaika</div><h2 id="modalTitle">Jatkoaikaa ei voi ratkaista <span class="gold">tässä selaimessa</span></h2>
+      <p>${esc(rivalName(r))} vastasi jatkoaikahaasteeseesi, mutta kolmikkosi on tallessa vain siinä selaimessa, jossa valitsit sen. Avaa linkki samalla laitteella ja selaimella.</p>`, 'Selvä', null);
+    return true;
+  }
   function vsHtml(me, r) {
-    const j = judge(me, r), c = j.c, who = esc(rivalName(r));
+    const j = judgeOt(me, r), c = j.c, who = esc(rivalName(r));
     const head = verdictHead(j);
     const same = ORDER.filter((id) => me.lineup[id] === r.lineup[id]).length;
     const sub = `${verdictWhy(j)} ${same === 6 ? 'Täsmälleen sama kenttä.' : same ? `${same}/6 samaa valintaa.` : 'Ei yhtään samaa valintaa.'}`;
@@ -936,6 +1158,7 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
           ${rows}
         </tbody>
       </table>
+      ${judge(me, r).c === 0 ? otBoxHtml(r) : ''}
       <p class="vs-rule">${RULE_LINE}</p>
     </div>`;
   }
@@ -976,6 +1199,7 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
       if (!rec) return;
       const name = $('#chalName').value.trim();
       store.set('lkk-nick', name);
+      rememberSent(ds, name);
       const c = rec.card, url = challengeUrl(ds, c, name);
       const res = `${c.W}–${c.L}–${c.OTL} · ${medalTxt(c.medal).toLowerCase()}`;
       const text = realRivals(ds).length
@@ -994,10 +1218,11 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
   // Avattu haastelinkki: tallennetaan kaverin tulos, siivotaan osoite ja näytetään haaste
   function openChallengeLink() {
     // #h= on lyhyt muoto, #haaste= ensimmäinen (base64-JSON) muoto, jota vanhat linkit käyttävät
-    const m = location.hash.match(/^#h=([\w.%~!*'()-]+)/) || location.hash.match(/^#haaste=([\w-]+)/);
+    const m = location.hash.match(/^#[hj]=([\w.%~!*'()-]+)/) || location.hash.match(/^#haaste=([\w-]+)/);
     if (!m) return;
     history.replaceState(null, '', location.pathname + location.search);
-    const r = m[0].startsWith('#h=') ? parseShort(m[1]) : parseChallenge(m[1]);
+    const ot = m[0].startsWith('#j=') ? parseOt(m[1]) : null;
+    const r = ot ? ot.r : m[0].startsWith('#h=') ? parseShort(m[1]) : m[0].startsWith('#haaste=') ? parseChallenge(m[1]) : null;
     if (!r) { toast('Haastelinkki ei avautunut. Pyydä kaveriltasi uusi linkki.'); return; }
     if (isOwnResult(r)) {
       if (r.ds === todayStr() && S.daily !== r.ds) switchTab('daily');
@@ -1006,10 +1231,11 @@ textarea.share { width: 100%; font: 13px/1.4 var(--f-body); padding: 8px; border
       return;
     }
     saveRival(r);
-    track('haaste-linkki-avattu', 'Haastelinkki avattu');
+    track(ot ? 'jatkoaika-linkki-avattu' : 'haaste-linkki-avattu', ot ? 'Jatkoaikalinkki avattu' : 'Haastelinkki avattu');
+    if (ot && openOtLink(r, ot.role, ot.trio)) return;
     const today = todayStr(), who = esc(rivalName(r));
     const line = `<div class="label">${who}</div><div class="record bc-rec">${recHtml([r.W, r.L, r.OTL])}</div><p><b>${PLACE_NAME[placeRank(r)]}</b> · vahvuus ${r.rating.toFixed(1)} / 100</p>`;
-    const verdictBox = (me) => { const j = judge(me, r); return `<p class="vs-verdict ${j.c > 0 ? 'won' : j.c < 0 ? 'lost' : ''}"><b>${verdictHead(j)}</b> ${verdictWhy(j)}</p>`; };
+    const verdictBox = (me) => { const j = judgeOt(me, r); return `<p class="vs-verdict ${j.c > 0 ? 'won' : j.c < 0 ? 'lost' : ''}"><b>${verdictHead(j)}</b> ${verdictWhy(j)}</p>`; };
     if (r.ds === today) {
       if (S.daily !== today) switchTab('daily');
       else if (S.phase === 'dailyDone' && !dailyResult(today)) startDaily();
