@@ -16,6 +16,7 @@ Selaimessa pelattava jääkiekon draft-peli. Kokoa kaikkien aikojen Leijonat arv
 - `data/tournaments.py` – Suomen turnauskokoonpanot (lähde: Wikipedian kokoonpanotaulukot)
 - `build.py` – yhdistää tiedostot: `docs/index.html` (GitHub Pages) ja `leijonat.html`
 - `tools/sim-tavoitteet.js` – tavoitteiden simulointi (`node tools/sim-tavoitteet.js 2000`): kuinka usein kukin merkki täyttyy eri draft-tavoilla
+- `tools/sim-tasapeli.js` – Päivän haasteen tasapelien ja jatkoajan simulointi (`node tools/sim-tasapeli.js 300`): kuinka usein täysi tasapeli syntyy ja kuinka usein vahvempi kolmikko voittaa jatkoajan
 - `IDEAT.md` – idealista
 - `CLAUDE.md` – työtapa ja säännöt tekoälyavusteiselle kehitykselle (roolit, valmiin määritelmä, testaus)
 - `TYOTILAUS-POHJA.md` – pohja tehtävän antamiseen
