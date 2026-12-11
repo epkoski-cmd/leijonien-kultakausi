@@ -396,6 +396,7 @@ Pelattu Playwrightilla puhelimen (390 px) ja tietokoneen (1100 px) leveydellä: 
   Toisto: valitse pelaaja ja paina heti (alle 2,5 s) "↶ Kumoa". Odotettu: valinta kumoutuu, tai painike on himmennetty animaation ajan. Todellinen: mitään ei tapahdu. Toimii, kun animaatio on päättynyt.
 - **T5. Vapaan draftin jaettu tulos ei sisällä pelin osoitetta.**
   Toisto: pelaa kausi, paina "Kopioi tulos" (tai "Tee jakokuva"). Odotettu: tekstissä ja kuvassa on pelin osoite, jotta kaveri löytää pelin. Todellinen: ei osoitetta. Haastelinkissä osoite on.
+  - **Korjattu 9.12.2026 (T5):** "Kopioi tulos" -tekstin viimeinen rivi on "Pelaa: https://epkoski-cmd.github.io/leijonien-kultakausi/" (myös Päivän haasteessa). Jakokuvan alalaidassa vasemmalla on osoite ilman https-alkua, oikealla edelleen "Leijonien kultakausi · fanipeli". Sama kuva syntyy ennätyskortista.
 - **T6. Vastauslinkin ikkuna puhuu haastamisesta, eikä kerro voittajaa.**
   Toisto: A haastaa B:n (nimi Matti), B pelaa ja lähettää tuloslinkin, A avaa sen. Odotettu: esim. "Matti vastasi: 3–14–2 · Voitit!". Todellinen: "Matti haastoi 3–14–2 … Olet jo pelannut tämän päivän haasteen. Vertailu näkyy haasteen tuloksessa". Voittaja selviää vasta vierittämällä vertailuun.
 - **T7. Nimetön vastaaja näkyy "Kaverina", eikä kahta nimetöntä erota toisistaan.**
